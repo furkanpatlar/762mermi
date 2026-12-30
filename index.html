@@ -164,11 +164,11 @@
     const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),new THREE.MeshLambertMaterial({color}));
     m.position.set(x,y,z); scene.add(m); return m;
   }
-  // sandbag wall
-  for(let i=-3;i<=3;i++){ box(i*0.9,0.3,-8,0.8,0.6,0.5,0xd4a373); box(i*0.9,0.9,-8,0.7,0.6,0.45,0xc49363); }
+  // sandbag wall (moved back to avoid blocking view)
+  for(let i=-3;i<=3;i++){ box(i*0.9,0.3,-10,0.8,0.6,0.5,0xd4a373); box(i*0.9,0.9,-10,0.7,0.6,0.45,0xc49363); }
   // roof covers / crates
-  box(-6,0.6,-14,1.2,1.2,1.2,0x8b5a2b); box(7,0.6,-16,1.4,1.2,1.0,0x8b5a2b);
-  box(-3,0.4,-20,2.0,0.8,0.8,0x6b7280); box(4,0.4,-22,1.6,0.8,0.8,0x6b7280);
+  box(-6,0.6,-24,1.2,1.2,1.2,0x8b5a2b); box(7,0.6,-26,1.4,1.2,1.0,0x8b5a2b);
+  box(-3,0.4,-28,2.0,0.8,0.8,0x6b7280); box(4,0.4,-30,1.6,0.8,0.8,0x6b7280);
   // poles
   cyl(-9,2.5,-18,0.08,5,0x444); cyl(10,2.5,-25,0.08,5,0x444);
   cyl(0,3,-40,0.1,6,0x333);
@@ -228,6 +228,7 @@
   let score=0, combo=0, bestCombo=0, comboMult=1;
   let hits=0, misses=0;
   let targets=[], bullets=[], particles=[], ragdollParts=[];
+  let playerChar=null;
   let timeScale=1, slowMoTimer=0;
   let wind={speed:2, angle:Math.random()*Math.PI*2};
   let aimActive=false, aimYaw=0, aimPitch=0;
@@ -451,7 +452,7 @@
         const box=new THREE.Box3().setFromObject(model);
         const size=box.getSize(new THREE.Vector3());
         const center=box.getCenter(new THREE.Vector3());
-        if(!isFinite(size.y) || size.y < 0.001 || size.y > 1000){ console.warn('Bad size for', GLTF_FILES[key], size.y); return; }
+        if(!isFinite(size.y) || size.y < 0.5 || size.y > 5.0){ console.warn('Bad size for', GLTF_FILES[key], size.y); return; }
         const s=1.7/Math.max(size.y,0.001);
         model.scale.setScalar(s);
         model.updateMatrixWorld(true);
@@ -488,18 +489,18 @@
   function spawnTargets(){
     targets.forEach(t=>scene.remove(t)); targets=[];
     // distances 35-140m in front (negative Z); GLTF characters with procedural fallback
-    if(!spawnGltfChar('zombieRibcage', -0.5, -45, {moving:false,value:100,radius:0.45})) makeEnemy(-0.5,0,-45,false);
-    if(!spawnGltfChar('zombieBasic', 1.2, -85, {moving:false,value:120,radius:0.45})) makeEnemy(1.2,0,-85,false);
-    if(!spawnGltfChar('zombieArm', -1.0, -125, {moving:true,value:150,radius:0.45,range:3})) makeEnemy(-1.0,0,-125,true);
-    if(!spawnGltfChar('zombieChubby', 0.6, -70, {moving:true,value:200,radius:0.55,range:2.5})) makeEnemy(0.6,0,-70,true);
-    if(!spawnGltfChar('lis', -1.5, -105, {moving:true,value:220,radius:0.45,range:2})) makeEnemy(-1.5,0,-105,true);
-    if(!spawnGltfChar('matt', 2.0, -60, {moving:false,value:180,radius:0.45})) makeEnemy(2.0,0,-60,false);
-    if(!spawnGltfChar('sam', -2.5, -95, {moving:true,value:220,radius:0.45,range:2})) makeEnemy(-2.5,0,-95,true);
-    if(!spawnGltfChar('shaun', 1.8, -50, {moving:false,value:180,radius:0.45})) makeEnemy(1.8,0,-50,false);
-    makeBarrel(1.8,0,-50);
-    makeBarrel(-1.2,0,-80);
-    // gold bonus target (chubby) at far distance
-    if(!spawnGltfChar('zombieChubby', 0.0, -135, {moving:false,value:500,radius:0.55})) makeTarget(0.0,1.4,-135,'gold');
+    if(!spawnGltfChar('zombieRibcage', -0.5, -18, {moving:false,value:100,radius:0.45})) makeEnemy(-0.5,0,-18,false);
+    if(!spawnGltfChar('zombieBasic', 1.2, -24, {moving:false,value:120,radius:0.45})) makeEnemy(1.2,0,-24,false);
+    if(!spawnGltfChar('zombieArm', -1.0, -30, {moving:true,value:150,radius:0.45,range:2})) makeEnemy(-1.0,0,-30,true);
+    if(!spawnGltfChar('zombieChubby', 0.6, -22, {moving:true,value:200,radius:0.55,range:1.5})) makeEnemy(0.6,0,-22,true);
+    if(!spawnGltfChar('lis', -1.5, -36, {moving:true,value:220,radius:0.45,range:2})) makeEnemy(-1.5,0,-36,true);
+    if(!spawnGltfChar('matt', 2.0, -28, {moving:false,value:180,radius:0.45})) makeEnemy(2.0,0,-28,false);
+    if(!spawnGltfChar('sam', -2.5, -42, {moving:true,value:220,radius:0.45,range:2})) makeEnemy(-2.5,0,-42,true);
+    if(!spawnGltfChar('shaun', 1.8, -20, {moving:false,value:180,radius:0.45})) makeEnemy(1.8,0,-20,false);
+    makeBarrel(1.8,0,-26);
+    makeBarrel(-1.2,0,-34);
+    // gold bonus target (chubby) at mid distance
+    if(!spawnGltfChar('zombieChubby', 0.0, -40, {moving:false,value:500,radius:0.55})) makeTarget(0.0,1.4,-40,'gold');
   }
 
   function startGame(m){
@@ -932,6 +933,24 @@
       updateEnv(dt);
       updateRagdoll(dt);
       updateParticles(dt);
+    }
+    // third-person sniper character (appears when templates ready)
+    if(!playerChar && (gltfTemplates.matt||gltfTemplates.shaun)){
+      const key=gltfTemplates.matt?'matt':'shaun';
+      const t=gltfTemplates[key].clone(true);
+      t.position.set(0.9,0,-3.2);
+      playerChar=t;
+      scene.add(playerChar);
+    }
+    if(playerChar){
+      const aim=aimActive;
+      const tx=aim?2.2:0.9;
+      const tz=aim?-4.0:-3.2;
+      playerChar.position.x += (tx-playerChar.position.x)*0.12;
+      playerChar.position.z += (tz-playerChar.position.z)*0.12;
+      playerChar.rotation.y += ((aim?0.2:-0.15)-playerChar.rotation.y)*0.12;
+      const targetOp=aim?0.35:1.0;
+      playerChar.traverse(o=>{ if(o.isMesh && o.material){ if(!o.material.transparent){ o.material.transparent=true; } o.material.opacity += (targetOp-o.material.opacity)*0.12; } });
     }
     renderer.render(scene,camera);
   }
