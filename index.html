@@ -135,7 +135,8 @@
   scene.background=skyTex;
   scene.fog=new THREE.Fog(0xcfe8ff,90,320);
   const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,600);
-  camera.position.set(0,1.6,0);
+  camera.position.set(0,1.7,0);
+  camera.lookAt(0,1,-40);
 
   // lighting (bright, low cost)
   const amb=new THREE.AmbientLight(0xffffff,0.75); scene.add(amb);
@@ -446,13 +447,23 @@
       loader.load(GLTF_FILES[key], function(gltf){
         const model=gltf.scene || (gltf.scenes&&gltf.scenes[0]);
         if(!model){ console.warn('No scene in', GLTF_FILES[key]); return; }
+        model.updateMatrixWorld(true);
         const box=new THREE.Box3().setFromObject(model);
         const size=box.getSize(new THREE.Vector3());
-        const s=size.y>0 ? 1.7/size.y : 1;
+        const center=box.getCenter(new THREE.Vector3());
+        if(!isFinite(size.y) || size.y < 0.001 || size.y > 1000){ console.warn('Bad size for', GLTF_FILES[key], size.y); return; }
+        const s=1.7/Math.max(size.y,0.001);
         model.scale.setScalar(s);
+        model.updateMatrixWorld(true);
         const box2=new THREE.Box3().setFromObject(model);
+        const center2=box2.getCenter(new THREE.Vector3());
+        const wrapper=new THREE.Group();
+        model.position.x -= center2.x;
+        model.position.z -= center2.z;
         model.position.y -= box2.min.y;
-        gltfTemplates[key]=model;
+        wrapper.add(model);
+        gltfTemplates[key]=wrapper;
+        console.log('GLTF loaded:', key, 'scale', s.toFixed(3), 'size.y', size.y.toFixed(3));
       }, undefined, function(err){ console.warn('Failed to load', GLTF_FILES[key], err); });
     });
   }
@@ -462,16 +473,16 @@
     opts=opts||{};
     const template=gltfTemplates[key];
     if(!template) return false;
-    const model=template.clone(true);
-    model.position.set(x,0,z);
-    model.rotation.y=opts.rotationY!==undefined ? opts.rotationY : 0;
+    const wrapper=template.clone(true);
+    wrapper.position.set(x,0,z);
+    wrapper.rotation.y=opts.rotationY!==undefined ? opts.rotationY : 0;
     const value=opts.value||100;
     const moving=!!opts.moving;
     const radius=opts.radius||0.5;
     const aimY=opts.aimY||0.9;
     const range=opts.range||2.5;
-    model.userData={type:opts.type||'enemy', baseX:x, baseY:0, baseZ:z, moving:moving, hit:false, value:value, radius:radius, phase:Math.random()*Math.PI*2, speed:0.5+Math.random()*0.5, range:range, aimY:aimY, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:model};
-    scene.add(model); targets.push(model); return true;
+    wrapper.userData={type:opts.type||'enemy', baseX:x, baseY:0, baseZ:z, moving:moving, hit:false, value:value, radius:radius, phase:Math.random()*Math.PI*2, speed:0.5+Math.random()*0.5, range:range, aimY:aimY, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:wrapper};
+    scene.add(wrapper); targets.push(wrapper); return true;
   }
 
   function spawnTargets(){
