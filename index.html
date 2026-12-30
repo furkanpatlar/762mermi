@@ -244,7 +244,7 @@
   let hits=0, misses=0;
   let targets=[], bullets=[], particles=[], ragdollParts=[], gibs=[];
   const MAX_GIBS=80, GRAVITY=14, ZERO_DIST=25;
-  let playerChar=null;
+  let playerChar=null, playerCharLoaded=false;
   let recoil=0, muzzleFlashTime=0;
   let timeScale=1, slowMoTimer=0;
   let wind={speed:0.8, angle:Math.random()*Math.PI*2};
@@ -376,15 +376,16 @@
     return null;
   }
 
+  // Kafa kuresi: Head kemik pivotundan yukari kaydirma (shift, m) ve gercekci yaricap (r, m); model yuksekligine orantili olceklenir.
   const HEAD_INFO={
-    zombieBasic:{off:[0,0.042,0.224], r:0.44},
-    zombieChubby:{off:[0,0.044,0.027], r:0.50},
-    zombieArm:{off:[0,0.241,0.193], r:0.38},
-    zombieRibcage:{off:null, r:0.35},
-    lis:{off:[-0.033,0.218,0.137], r:0.43},
-    matt:{off:[0,0.199,0.146], r:0.42},
-    sam:{off:[0,0.158,0.026], r:0.42},
-    shaun:{off:[0,0.204,0.154], r:0.42}
+    zombieBasic:{shift:0.14, r:0.23},
+    zombieChubby:{shift:0.15, r:0.28},
+    zombieArm:{shift:0.14, r:0.22},
+    zombieRibcage:null,
+    lis:{shift:0.16, r:0.22},
+    matt:{shift:0.16, r:0.22},
+    sam:{shift:0.16, r:0.22},
+    shaun:{shift:0.16, r:0.22}
   };
   const ZOMBIE_GIB_PALETTE=[0x5b8c3a,0x3f6212,0x7f1d1d,0x374151,0xd4af37];
   const HUMAN_GIB_PALETTE=[0xe63946,0xfbbf24,0x1f2937,0xf5c9a8,0x3b82f6];
@@ -457,8 +458,10 @@
   };
   const gltfTemplates={};
   const gltfAnims={};
+  let gltfLoadedCount=0, gltfTotal=0;
   function loadGltfTemplates(){
     if(typeof THREE.GLTFLoader!=='function'){ console.warn('GLTFLoader not available; procedural fallback'); return; }
+    gltfTotal=Object.keys(GLTF_FILES).length;
     const loader=new THREE.GLTFLoader();
     Object.keys(GLTF_FILES).forEach(key=>{
       loader.load(GLTF_FILES[key], function(gltf){
@@ -498,6 +501,7 @@
         gltfAnims[key]=gltf.animations||[];
         console.log('GLTF loaded:', key, 'scale', s.toFixed(3), 'size.y', size.y.toFixed(3), 'targetH', targetH.toFixed(2));
         console.log('GLTF animasyonlari:', key, animNames.length?animNames.join(', '):'(klip yok)');
+        gltfLoadedCount++;
         maybeVerify();
       }, undefined, function(err){ console.warn('Failed to load', GLTF_FILES[key], err); });
     });
@@ -541,7 +545,18 @@
       g.userData.rifle=holder;
       g.userData.rifleBasePos=holder.position.clone();
       g.userData.rifleBaseQuat=holder.quaternion.clone();
+      g.userData.rifleScale=holder.scale.clone();
       g.userData.muzzle=holder.userData.muzzle;
+      const armBones={};
+      model.traverse(o=>{
+        if(!o.isBone) return;
+        if(o.name==='UpperArmL') armBones.upperL=o;
+        else if(o.name==='LowerArmL') armBones.lowerL=o;
+        else if(o.name==='UpperArmR') armBones.upperR=o;
+        else if(o.name==='LowerArmR') armBones.lowerR=o;
+      });
+      g.userData.armUpperL=armBones.upperL||null; g.userData.armLowerL=armBones.lowerL||null;
+      g.userData.armUpperR=armBones.upperR||null; g.userData.armLowerR=armBones.lowerR||null;
       console.log('playerChar rifle:', isFallback?'prosedurel sniper':'Rifle.gltf', 'kemik:', handBone.name,
         'localPos', holder.position.toArray().map(v=>v.toFixed(3)).join(', '),
         'localRotQuat', holder.quaternion.toArray().map(v=>v.toFixed(3)).join(', '),
@@ -614,6 +629,7 @@
       console.log('playerChar klip:', clipName||'(yok)');
       g.userData={type:'player', model:model, modelBaseY:model.position.y, mixer:mixer};
       playerChar=g;
+      playerCharLoaded=true;
       scene.add(playerChar);
       attachPlayerRifle(g, model);
       console.log('playerChar loaded: pos (1.10, 0.00, 0.00), rotY', Math.PI.toFixed(2), 'height 1.65m');
@@ -622,11 +638,19 @@
   }
   try{ loadPlayerChar(); }catch(e){ console.warn('playerChar error', e); }
 
-  let _verifyScheduled=false;
+  let _verifyScheduled=false, _verifyPrinted=false;
   function maybeVerify(){
-    if(_verifyScheduled) return;
+    if(_verifyScheduled || _verifyPrinted) return;
+    if(gltfLoadedCount < gltfTotal) return;
+    if(!playerCharLoaded) return;
+    if(!targets.length) return;
     _verifyScheduled=true;
-    setTimeout(function(){ _verifyScheduled=false; logVerification(); }, 200);
+    setTimeout(function(){
+      _verifyScheduled=false;
+      if(_verifyPrinted) return;
+      _verifyPrinted=true;
+      logVerification();
+    }, 250);
   }
   function logVerification(){
     scene.updateMatrixWorld(true);
@@ -683,8 +707,8 @@
       else if(/^neck$/i.test(o.name||'')) neckBone=o;
     });
     const heightScale=hitH/2.3;
-    const headRadius=(info&&info.r?info.r:0.40)*heightScale;
-    if(info && info.off && headBone) headOffset=new THREE.Vector3(info.off[0],info.off[1],info.off[2]);
+    const headRadius=(info&&info.r?info.r:0)*heightScale;
+    const headShift=(info&&info.shift?info.shift:0)*heightScale;
     // base ring/pedestal (visual only)
     const ring=new THREE.Mesh(new THREE.RingGeometry(0.6,0.75,24),new THREE.MeshBasicMaterial({color:0xff5a66,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2; ring.position.set(0,0.02,0); wrapper.add(ring);
@@ -710,7 +734,7 @@
       else if(slowStatic) action.timeScale=0.2;
       mixer.update(Math.random()*1.2);
     }
-    wrapper.userData={type:opts.type||'enemy', name:key, baseX:x, baseY:0, baseZ:z, moving:moving, hit:false, value:value, radius:radius, phase:Math.random()*Math.PI*2, speed:0.5+Math.random()*0.5, range:range, aimY:aimY, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:wrapper, model:model, modelBaseY:model?model.position.y:0, hitH:hitH, hitW:hitW, hitD:hitD, mixer:mixer, action:action, clipName:clip?clip.name:'', slowStatic:slowStatic, isHuman:isHuman, walkRef:isHuman?1.55:1.25, prevX:x, headBone:headBone, neckBone:neckBone, headOffset:headOffset, headRadius:headRadius, fallbackHead:!headBone};
+    wrapper.userData={type:opts.type||'enemy', name:key, baseX:x, baseY:0, baseZ:z, moving:moving, hit:false, value:value, radius:radius, phase:Math.random()*Math.PI*2, speed:0.5+Math.random()*0.5, range:range, aimY:aimY, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:wrapper, model:model, modelBaseY:model?model.position.y:0, hitH:hitH, hitW:hitW, hitD:hitD, mixer:mixer, action:action, clipName:clip?clip.name:'', slowStatic:slowStatic, isHuman:isHuman, walkRef:isHuman?1.55:1.25, prevX:x, headBone:headBone, neckBone:neckBone, headOffset:headOffset, headRadius:headRadius, headShift:headShift, fallbackHead:!headBone && !!info};
     scene.add(wrapper); targets.push(wrapper);
     console.log('Hitbox:', key, 'kafaKemigi='+(headBone?headBone.name:'YOK (ust govde yedegi)'), 'kafaYaricapi='+headRadius.toFixed(2)+'m', 'klip='+(clip?clip.name:'yok')+(slowStatic?' (yavas)':''));
     return true;
@@ -732,6 +756,7 @@
     }
     makeBarrel(4,0,-18);
     makeBarrel(-5,0,-31);
+    maybeVerify();
   }
 
   function startGame(m){
@@ -749,7 +774,6 @@
     if(m==='classic'){ bulletsLeft=10; timeLeft=0; modeLabel.textContent='Mermi'; }
     else { bulletsLeft=999; timeLeft=60; modeLabel.textContent='Sure'; }
     spawnTargets();
-    setTimeout(()=>{ logVerification(); }, 300);
     menuEl.classList.add('hidden'); endEl.classList.add('hidden');
     hudEl.classList.remove('hidden');
     window._mode='playing';
@@ -898,9 +922,7 @@
     if(obj){
       center=new THREE.Vector3();
       obj.getWorldPosition(center);
-      if(u.headOffset && obj.isBone){
-        center.copy(obj.localToWorld(u.headOffset.clone()));
-      }
+      center.y += (u.headShift||0);
     } else if(u.fallbackHead || u.type==='enemy'){
       center=new THREE.Vector3(t.position.x,(u.baseY||0)+(u.hitH||1.9)*0.86,t.position.z);
     } else return null;
@@ -943,7 +965,7 @@
     } else if(hs){
       topY=hs.center.y-hs.radius*0.85;
     } else {
-      topY=y0+h*0.66;
+      topY=y0+h;
     }
     topY=Math.max(y0+0.3, Math.min(topY, y0+h));
     let w=Math.max(0.15,(u.hitW||0.9)/2);
@@ -1361,18 +1383,81 @@
     camera.updateProjectionMatrix();
   }
 
+  // Iki elli sniper durusu (Tercih A): Idle_Gun govde/karakter animasyonu uzerine kol kemikleri her frame elle pozlanir.
+  const _ARM_L1=0.233, _ARM_L2=0.38;
+  const _poseS=new THREE.Vector3(), _poseD=new THREE.Vector3(), _poseDir=new THREE.Vector3(),
+        _poseE=new THREE.Vector3(), _posePalm=new THREE.Vector3(), _poseTmp=new THREE.Vector3(), _poseTmp2=new THREE.Vector3();
+  const _poseQ1=new THREE.Quaternion(), _poseQ2=new THREE.Quaternion(), _poseQ3=new THREE.Quaternion();
+  const _poseMat=new THREE.Matrix4();
+  function poseArmIK(upper, lower, target, pole, palmNormal, palmSign){
+    upper.getWorldPosition(_poseS);
+    _poseD.subVectors(target, _poseS);
+    let dist=_poseD.length();
+    const maxD=_ARM_L1+_ARM_L2-0.002, minD=Math.abs(_ARM_L1-_ARM_L2)+0.002;
+    if(dist<1e-4){ _poseD.set(0,0,-1); dist=1e-4; }
+    _poseDir.copy(_poseD).divideScalar(dist);
+    const cd=Math.max(minD, Math.min(maxD, dist));
+    const a=(_ARM_L1*_ARM_L1 - _ARM_L2*_ARM_L2 + cd*cd)/(2*cd);
+    const h=Math.sqrt(Math.max(0, _ARM_L1*_ARM_L1 - a*a));
+    _poseTmp.copy(_poseDir).multiplyScalar(pole.dot(_poseDir));
+    _poseTmp2.copy(pole).sub(_poseTmp);
+    if(_poseTmp2.lengthSq()<1e-6) _poseTmp2.set(0,-1,0);
+    _poseTmp2.normalize();
+    _poseE.copy(_poseS).addScaledVector(_poseDir, a).addScaledVector(_poseTmp2, h);
+    _posePalm.copy(_poseS).addScaledVector(_poseDir, cd);
+    // ust kol +Y: omuz -> dirsek
+    _poseTmp.copy(_poseE).sub(_poseS).normalize();
+    upper.getWorldQuaternion(_poseQ1);
+    _poseTmp2.set(0,1,0).applyQuaternion(_poseQ1);
+    _poseQ2.setFromUnitVectors(_poseTmp2, _poseTmp);
+    _poseQ2.multiply(_poseQ1);
+    upper.parent.getWorldQuaternion(_poseQ3);
+    upper.quaternion.copy(_poseQ3.invert()).multiply(_poseQ2).normalize();
+    upper.updateMatrixWorld(true);
+    // alt kol +Y: dirsek -> avuc; Z: avuc normali (sag el -Z, sol el +Z)
+    _poseTmp.copy(_posePalm).sub(_poseE).normalize();
+    _poseTmp2.copy(palmNormal).addScaledVector(_poseTmp, -palmNormal.dot(_poseTmp));
+    if(_poseTmp2.lengthSq()<1e-6) _poseTmp2.set(0,0,1);
+    _poseTmp2.normalize().multiplyScalar(palmSign);
+    _poseDir.crossVectors(_poseTmp, _poseTmp2).normalize();
+    _poseMat.makeBasis(_poseDir, _poseTmp, _poseTmp2);
+    _poseQ2.setFromRotationMatrix(_poseMat);
+    lower.parent.getWorldQuaternion(_poseQ3);
+    lower.quaternion.copy(_poseQ3.invert()).multiply(_poseQ2).normalize();
+    lower.updateMatrixWorld(true);
+    return _posePalm.clone();
+  }
+  const _riflePosePos=new THREE.Vector3(), _riflePoseQuat=new THREE.Quaternion(), _riflePoseScale=new THREE.Vector3();
+  function applyPlayerSniperPose(){
+    const g=playerChar; if(!g || !g.userData) return;
+    const u=g.userData;
+    const upL=u.armUpperL, lowL=u.armLowerL, upR=u.armUpperR, lowR=u.armLowerR;
+    if(!upL || !lowL || !upR || !lowR || !u.rifle) return;
+    g.updateMatrixWorld(true);
+    const pL=new THREE.Vector3(), pR=new THREE.Vector3();
+    upL.getWorldPosition(pL); upR.getWorldPosition(pR);
+    const M=pL.clone().add(pR).multiplyScalar(0.5);
+    const R=new THREE.Vector3(1,0,0), U=new THREE.Vector3(0,1,0), F=new THREE.Vector3(0,0,-1);
+    const rc=Math.max(0, Math.min(1.25, recoil));
+    // Kabza noktasi: omuz hizasinda, govdenin sag-onunde; recoil geriye + yukari iter.
+    const grip=M.clone().addScaledVector(R,0.085).addScaledVector(F,0.215-rc*0.06).addScaledVector(U,-0.045+rc*0.012);
+    const palmR=poseArmIK(upR, lowR, grip, new THREE.Vector3(1,-0.55,0.15).normalize(), new THREE.Vector3(-0.93,0.36,-0.05).normalize(), -1);
+    // Tufek dunya pozu: namlu -Z, durbun ustte; holder LowerArmR child'i olarak kalir.
+    const qBase=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1,0,0), U, F));
+    const qRec=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), -rc*0.08);
+    const qRifle=qRec.multiply(qBase);
+    lowR.updateMatrixWorld(true);
+    const desired=new THREE.Matrix4().compose(palmR, qRifle, new THREE.Vector3(1,1,1));
+    const local=new THREE.Matrix4().copy(lowR.matrixWorld).invert().multiply(desired);
+    local.decompose(_riflePosePos, _riflePoseQuat, _riflePoseScale);
+    u.rifle.position.copy(_riflePosePos);
+    u.rifle.quaternion.copy(_riflePoseQuat);
+    u.rifle.updateMatrixWorld(true);
+    // Sol el: on el kundagini alttan destekler.
+    const hl=palmR.clone().addScaledVector(F,0.315).addScaledVector(U,-0.02).addScaledVector(R,-0.01);
+    poseArmIK(upL, lowL, hl, new THREE.Vector3(-1,-0.55,0.1).normalize(), new THREE.Vector3(0.12,1,0).normalize(), 1);
+  }
   function updatePlayerWeapon(dt){
-    if(playerChar && playerChar.userData && playerChar.userData.rifle){
-      const u=playerChar.userData;
-      if(u.rifleBasePos && u.rifleBaseQuat){
-        u.rifle.position.copy(u.rifleBasePos);
-        u.rifle.quaternion.copy(u.rifleBaseQuat);
-        u.rifle.position.z -= recoil*0.07;
-        _flailE.set(-recoil*0.10,0,0,'XYZ');
-        _flailQ.setFromEuler(_flailE);
-        u.rifle.quaternion.multiply(_flailQ);
-      }
-    }
     recoil=Math.max(0, recoil-dt*6);
     if(muzzleFlashTime>0){ muzzleFlashTime-=dt; if(muzzleFlashTime<=0) muzzleFlash.visible=false; }
   }
@@ -1440,6 +1525,7 @@
       const pu=playerChar.userData;
       if(pu && pu.mixer) pu.mixer.update(dt);
       else if(pu && pu.model){ const tt=clock.getElapsedTime(); pu.model.rotation.z=Math.sin(tt*1.6)*0.02; }
+      applyPlayerSniperPose();
     }
     updatePlayerWeapon(dt);
     renderer.render(scene,camera);
