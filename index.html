@@ -497,12 +497,13 @@
       if(hitTarget){
         hitTarget.userData.hit=true;
         const isBarrel=hitTarget.userData.explodes;
+        let gained=hitTarget.userData.value;
         if(isBarrel){
           hitTarget.visible=false;
           burst(hitTarget.position, 0xff6600, 22);
           burst(hitTarget.position, 0x555555, 12);
           sfxExplode();
-          showPopup('BOOM! +'+hitTarget.userData.value, hitTarget.position, '#ffaa33');
+          showPopup('BOOM! +'+gained, hitTarget.position, '#ffaa33');
         } else {
           hitTarget.visible=false;
           burst(hitTarget.position, 0xff3333, 14);
@@ -512,15 +513,12 @@
           const offY=b.pos.y-hitTarget.position.y;
           const off=Math.sqrt(offX*offX+offY*offY);
           const bull=off<0.22;
-          let gained=hitTarget.userData.value;
           if(bull){ gained+=50; showPopup('BULLSEYE! +'+gained, hitTarget.position, '#ffd700'); }
           else { showPopup('+'+gained, hitTarget.position, '#ff5a66'); }
         }
         hits++;
         gained=Math.round(gained*comboMult);
-        // recompute gained for barrel already set? handle below
-        if(isBarrel){ /* value already */ }
-        score+= (isBarrel? Math.round(hitTarget.userData.value*comboMult) : gained);
+        score+=gained;
         combo++; if(combo>bestCombo) bestCombo=combo;
         comboMult=Math.min(3.0,1+combo*0.1);
         hitmarkerEl.classList.add('show');
