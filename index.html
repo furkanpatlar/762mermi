@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>762mermi · 7.62mm Sniper Oyunu</title>
+<style>
+  :root { --bg:#0a0a0c; --panel:#141418; --line:#2a2a30; --fg:#f2f2f2; --red:#e63946; --red2:#ff5a66; --gold:#d4af37; --muted:#8a8a92; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif; }
+  #gameCanvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  .hidden { display:none !important; }
+  #menu { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,#1a1a20 0%,#050507 100%); text-align:center; padding:24px; }
+  .logo { font-weight:900; letter-spacing:-2px; line-height:0.9; }
+  .logo .a { color:var(--red); font-size:clamp(72px,18vw,160px); }
+  .logo .b { color:var(--fg); font-size:clamp(36px,9vw,80px); margin-left:6px; }
+  .subtitle { color:var(--muted); margin:14px 0 36px; font-size:clamp(14px,3vw,20px); letter-spacing:1px; }
+  .menuBtn { width:min(320px,86vw); padding:16px 20px; margin:8px 0; background:var(--panel); color:var(--fg); border:1px solid var(--line); font-size:16px; font-weight:600; letter-spacing:0.5px; cursor:pointer; transition:background .15s,border-color .15s,transform .1s; }
+  .menuBtn:hover { background:#1d1d24; border-color:var(--red); }
+  .menuBtn:active { transform:scale(0.98); }
+  .menuBtn.primary { background:var(--red); border-color:var(--red); }
+  .menuBtn.primary:hover { background:var(--red2); }
+  .bests { margin-top:28px; color:var(--muted); font-size:13px; line-height:1.8; }
+  .bests b { color:var(--fg); }
+  .hint { margin-top:18px; color:#555; font-size:12px; max-width:420px; }
+  #hud { position:fixed; inset:0; z-index:5; pointer-events:none; }
+  .hudTop { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:10px; font-size:13px; flex-wrap:wrap; }
+  .hudBox { background:rgba(20,20,24,0.7); border:1px solid var(--line); padding:8px 12px; backdrop-filter:blur(2px); }
+  .hudBox .label { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:1px; }
+  .hudBox .val { font-size:18px; font-weight:700; margin-top:2px; }
+  .hudBox .val.red { color:var(--red2); }
+  .hudBox .val.gold { color:var(--gold); }
+  .hudCenter { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+  #focusRing { width:90px; height:90px; }
+  #focusSvg { width:90px; height:90px; transform:rotate(-90deg); }
+  #focusSvg circle.bg { fill:none; stroke:rgba(255,255,255,0.15); stroke-width:4; }
+  #focusSvg circle.fg { fill:none; stroke:var(--red); stroke-width:4; stroke-linecap:round; transition:stroke .2s; }
+  #focusSvg.focused circle.fg { stroke:#7cff8a; }
+  .crosshair { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:22px; height:22px; pointer-events:none; }
+  .crosshair::before,.crosshair::after { content:""; position:absolute; background:rgba(255,255,255,0.85); }
+  .crosshair::before { left:10px; top:0; width:2px; height:22px; }
+  .crosshair::after { top:10px; left:0; height:2px; width:22px; }
+  #cancelZone { position:absolute; bottom:24px; left:24px; width:96px; height:96px; border:2px solid var(--red); background:rgba(230,57,70,0.15); color:var(--red2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; letter-spacing:1px; pointer-events:auto; user-select:none; }
+  #cancelZone.hover { background:rgba(230,57,70,0.45); }
+  #scopeOverlay { position:fixed; inset:0; z-index:4; pointer-events:none; background:radial-gradient(circle at center,transparent 28%,rgba(0,0,0,0.55) 42%,rgba(0,0,0,0.92) 62%,#000 78%); display:none; }
+  #scopeOverlay.on { display:block; }
+  #hitmarker { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; pointer-events:none; z-index:6; opacity:0; transition:opacity .08s; }
+  #hitmarker.show { opacity:1; }
+  #hitmarker::before,#hitmarker::after { content:""; position:absolute; background:var(--red2); }
+  #hitmarker::before { left:19px; top:0; width:2px; height:40px; transform:rotate(45deg); }
+  #hitmarker::after { left:19px; top:0; width:2px; height:40px; transform:rotate(-45deg); }
+  #endScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; padding:24px; }
+  #endScreen h2 { color:var(--red2); font-size:clamp(28px,6vw,48px); margin:0 0 16px; }
+  .summary { background:var(--panel); border:1px solid var(--line); padding:20px 28px; min-width:min(360px,90vw); line-height:2; }
+  .summary .row { display:flex; justify-content:space-between; gap:24px; }
+  .summary .row span:first-child { color:var(--muted); }
+  .summary .row span:last-child { font-weight:700; }
+  .record { color:var(--gold); font-weight:700; margin:14px 0; }
+  .endBtns { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="menu">
+  <div class="logo"><span class="a">7.62</span><span class="b">mermi</span></div>
+  <div class="subtitle">Nefesini tut, 7.62'yi gönder.</div>
+  <button class="menuBtn primary" id="btnClassic">Oyna (Klasik - 10 Mermi)</button>
+  <button class="menuBtn" id="btnTimed">Zaman Yarışı (60sn)</button>
+  <div class="bests">Klasik en iyi: <b id="bestClassic">0</b><br>Zaman Yarışı en iyi: <b id="bestTimed">0</b></div>
+  <div class="hint">Basılı tut = dürbün + nişan. ~0.4 sn sabit kalınca ODAK (nefes) halkası dolar. Bırak = ateş. İPTAL alanına sürükle / sağ tık = ateş etmeden kapat.</div>
+</div>
+<div id="hud" class="hidden">
+  <div class="hudTop">
+    <div class="hudBox"><div class="label">Puan</div><div class="val red" id="scoreVal">0</div></div>
+    <div class="hudBox"><div class="label" id="modeLabel">Mermi</div><div class="val" id="ammoVal">10</div></div>
+    <div class="hudBox"><div class="label">Kombo</div><div class="val gold" id="comboVal">x1</div></div>
+    <div class="hudBox"><div class="label">Mesafe</div><div class="val" id="distVal">--</div></div>
+    <div class="hudBox"><div class="label">Rüzgar</div><div class="val" id="windVal">0 m/s</div></div>
+  </div>
+  <div class="hudCenter">
+    <div id="focusRing"><svg id="focusSvg" viewBox="0 0 90 90"><circle class="bg" cx="45" cy="45" r="40"></circle><circle class="fg" id="focusFg" cx="45" cy="45" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle></svg></div>
+  </div>
+  <div class="crosshair"></div>
+  <div id="cancelZone">İPTAL</div>
+</div>
+<div id="scopeOverlay"></div>
+<div id="hitmarker"></div>
+<div id="endScreen" class="hidden">
+  <h2>Oyun Bitti</h2>
+  <div class="summary">
+    <div class="row"><span>Mod</span><span id="endMode">-</span></div>
+    <div class="row"><span>Puan</span><span id="endScore">0</span></div>
+    <div class="row"><span>İsabet</span><span id="endHits">0</span></div>
+    <div class="row"><span>Kaçan</span><span id="endMiss">0</span></div>
+    <div class="row"><span>İsabet %</span><span id="endAcc">0%</span></div>
+    <div class="row"><span>En iyi kombo</span><span id="endCombo">0</span></div>
+  </div>
+  <div class="record hidden" id="newRecord">YENİ REKOR!</div>
+  <div class="endBtns">
+    <button class="menuBtn primary" id="btnReplay">Tekrar Oyna</button>
+    <button class="menuBtn" id="btnMenu">Menü</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+  let audioCtx=null;
+  function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
+  function playNoise(dur,freq,vol,type){ if(!audioCtx) return; const sr=audioCtx.sampleRate; const buf=audioCtx.createBuffer(1,Math.max(1,sr*dur),sr); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.15)); const src=audioCtx.createBufferSource(); src.buffer=buf; const f=audioCtx.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=freq||800; const g=audioCtx.createGain(); g.gain.value=vol||0.5; src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(); src.stop(audioCtx.currentTime+dur); }
+  function playTone(freq,dur,vol,type,slide){ if(!audioCtx) return; const o=audioCtx.createOscillator(); o.type=type||'sine'; o.frequency.value=freq; if(slide) o.frequency.exponentialRampToValueAtTime(slide,audioCtx.currentTime+dur); const g=audioCtx.createGain(); g.gain.setValueAtTime(vol||0.4,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur); }
+  function sfxShot(){ ensureAudio(); playNoise(0.18,600,0.55,'lowpass'); playTone(90,0.2,0.7,'sine',30); }
+  function sfxHit(){ ensureAudio(); playTone(880,0.12,0.4,'triangle'); playTone(1320,0.08,0.25,'sine'); }
+  function sfxMiss(){ ensureAudio(); playTone(180,0.15,0.25,'sawtooth'); }
+  function sfxFocus(){ ensureAudio(); playNoise(0.25,1200,0.18,'bandpass'); }
+  function sfxClick(){ ensureAudio(); playTone(660,0.06,0.2,'square'); }
+
+  const canvas=document.getElementById('gameCanvas');
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+  canvas.style.display='none';
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x0a0d14);
+  scene.fog=new THREE.Fog(0x0a0d14,60,420);
+  const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,600);
+  camera.position.set(0,1.6,0);
+  const amb=new THREE.AmbientLight(0xffffff,0.5); scene.add(amb);
+  const sun=new THREE.DirectionalLight(0xfff2cc,0.9); sun.position.set(50,80,30); scene.add(sun);
+
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshLambertMaterial({color:0x1a2318}));
+  ground.rotation.x=-Math.PI/2; scene.add(ground);
+  const grid=new THREE.GridHelper(2000,200,0x2a3a2a,0x1a2a1a); grid.position.y=0.01; scene.add(grid);
+  for(let i=0;i<8;i++){ const b=new THREE.Mesh(new THREE.BoxGeometry(20+Math.random()*40,8+Math.random()*12,10+Math.random()*20),new THREE.MeshLambertMaterial({color:0x11161f})); b.position.set((Math.random()-0.5)*300,(8+Math.random()*12)/2,200+Math.random()*200); scene.add(b); }
+
+  let mode='menu';
+  let gameMode='classic';
+  let bulletsLeft=10, timeLeft=60;
+  let score=0, combo=0, bestCombo=0, comboMult=1;
+  let hits=0, misses=0;
+  let targets=[], bullets=[];
+  let timeScale=1, slowMoTimer=0;
+  let wind={speed:2, angle:Math.random()*Math.PI*2};
+  let aimActive=false, aimYaw=0, aimPitch=0;
+  let dragStartX=0, dragStartY=0;
+  let lastMoveTime=0, holdStillTime=0;
+  let focusProgress=0, focused=false, cancelHover=false;
+  let gameTime=0, gameTimerAcc=0;
+  const clock=new THREE.Clock();
+  let lastTime=performance.now()/1000;
+
+  const menuEl=document.getElementById('menu');
+  const hudEl=document.getElementById('hud');
+  const endEl=document.getElementById('endScreen');
+  const scopeEl=document.getElementById('scopeOverlay');
+  const cancelEl=document.getElementById('cancelZone');
+  const hitmarkerEl=document.getElementById('hitmarker');
+  const scoreVal=document.getElementById('scoreVal');
+  const ammoVal=document.getElementById('ammoVal');
+  const comboVal=document.getElementById('comboVal');
+  const distVal=document.getElementById('distVal');
+  const windVal=document.getElementById('windVal');
+  const modeLabel=document.getElementById('modeLabel');
+  const focusFg=document.getElementById('focusFg');
+  const focusSvg=document.getElementById('focusSvg');
+  const bestClassicEl=document.getElementById('bestClassic');
+  const bestTimedEl=document.getElementById('bestTimed');
+
+  function loadBests(){ bestClassicEl.textContent=localStorage.getItem('762mermi_best_classic')||'0'; bestTimedEl.textContent=localStorage.getItem('762mermi_best_timed')||'0'; }
+  loadBests();
+  function makeTarget(x,y,z,type){
+    const group=new THREE.Group();
+    const isGold=type==='gold';
+    const isMoving=type==='moving';
+    const size=isGold?0.7:1.2;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,y,8),new THREE.MeshLambertMaterial({color:0x4a3018}));
+    post.position.set(0,y/2,0); group.add(post);
+    const boardColor=isGold?0xd4af37:(isMoving?0x9bbcd4:0xc9a87c);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(size,size,0.08),new THREE.MeshLambertMaterial({color:boardColor}));
+    group.add(board);
+    const front=0.045;
+    const ringDefs=isGold?[[0,size*0.42,0xffd700]]:[[size*0.42,size*0.5,0xff3333],[size*0.28,size*0.42,0xffffff],[size*0.14,size*0.28,0xff3333],[0,size*0.14,0xffd700]];
+    ringDefs.forEach(rd=>{
+      const inner=rd[0],outer=rd[1],color=rd[2];
+      if(outer-inner<0.001){ const c=new THREE.Mesh(new THREE.CircleGeometry(outer,32),new THREE.MeshBasicMaterial({color:color})); c.position.set(0,0,front); group.add(c); }
+      else { const r=new THREE.Mesh(new THREE.RingGeometry(inner,outer,32),new THREE.MeshBasicMaterial({color:color,side:THREE.DoubleSide})); r.position.set(0,0,front); group.add(r); }
+    });
+    group.position.set(x,y,z);
+    const value=isGold?500:(isMoving?150:100);
+    const radius=size*0.52;
+    group.userData={type,baseX:x,baseY:y,baseZ:z,moving:isMoving,gold:isGold,hit:false,value,radius,phase:Math.random()*Math.PI*2,speed:0.6+Math.random()*0.6,range:3+Math.random()*4};
+    scene.add(group); targets.push(group); return group;
+  }
+  function spawnTargets(){
+    targets.forEach(t=>scene.remove(t)); targets=[];
+    const dists=[70,130,190,260,330,400];
+    dists.forEach(d=>{ for(let i=0;i<2;i++){ const x=(Math.random()-0.5)*16; const y=1.0+Math.random()*1.6; makeTarget(x,y,d+(Math.random()-0.5)*10,'static'); } });
+    for(let i=0;i<3;i++){ const d=120+i*90; const x=(Math.random()-0.5)*10; const y=1.2+Math.random()*1.2; makeTarget(x,y,d,'moving'); }
+    for(let i=0;i<2;i++){ const d=180+i*120; const x=(Math.random()-0.5)*12; const y=1.0+Math.random()*1.4; makeTarget(x,y,d,'gold'); }
+  }
+  function startGame(m){
+    ensureAudio(); sfxClick();
+    gameMode=m;
+    score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0;
+    bullets=[];
+    timeScale=1; slowMoTimer=0;
+    aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
+    gameTime=0; gameTimerAcc=0;
+    wind={speed:1.5+Math.random()*3.5, angle:Math.random()*Math.PI*2};
+    if(m==='classic'){ bulletsLeft=10; timeLeft=0; modeLabel.textContent='Mermi'; }
+    else { bulletsLeft=999; timeLeft=60; modeLabel.textContent='Sure'; }
+    spawnTargets();
+    menuEl.classList.add('hidden'); endEl.classList.add('hidden');
+    hudEl.classList.remove('hidden');
+    window._mode='playing';
+    updateAmmoDisplay(); updateWindDisplay();
+  }
+  window._mode='menu';
+  function endGame(){
+    window._mode='ended';
+    bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); });
+    bullets=[];
+    hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
+    document.getElementById('endMode').textContent=(gameMode==='classic'?'Klasik (10 Mermi)':'Zaman Yarisi (60sn)');
+    document.getElementById('endScore').textContent=score;
+    document.getElementById('endHits').textContent=hits;
+    document.getElementById('endMiss').textContent=misses;
+    const acc=(hits+misses)>0?Math.round(hits/(hits+misses)*100):0;
+    document.getElementById('endAcc').textContent=acc+'%';
+    document.getElementById('endCombo').textContent=bestCombo;
+    const key=gameMode==='classic'?'762mermi_best_classic':'762mermi_best_timed';
+    const prev=parseInt(localStorage.getItem(key)||'0',10);
+    let isRecord=false;
+    if(score>prev){ localStorage.setItem(key,String(score)); isRecord=true; }
+    const recEl=document.getElementById('newRecord');
+    if(isRecord) recEl.classList.remove('hidden'); else recEl.classList.add('hidden');
+    loadBests();
+    endEl.classList.remove('hidden');
+  }
+  function updateAmmoDisplay(){
+    if(gameMode==='classic'){ ammoVal.textContent=bulletsLeft; }
+    else { ammoVal.textContent=Math.ceil(timeLeft); }
+  }
+  function updateWindDisplay(){
+    const s=wind.speed.toFixed(1);
+    const a=wind.angle;
+    let arrow='->';
+    if(a>-Math.PI/4 && a<=Math.PI/4) arrow='->';
+    else if(a>Math.PI/4 && a<=3*Math.PI/4) arrow='v';
+    else if(a>3*Math.PI/4 || a<=-3*Math.PI/4) arrow='<-';
+    else arrow='^';
+    windVal.innerHTML=s+' m/s <span id="windArrow">'+arrow+'</span>';
+  }
+  function fire(){
+    if(window._mode!=='playing') return;
+    if(!aimActive) return;
+    const dir=new THREE.Vector3(0,0,-1);
+    const euler=new THREE.Euler(aimPitch, aimYaw, 0, 'YXZ');
+    dir.applyEuler(euler);
+    const t=clock.getElapsedTime();
+    const swayAmp=focused?0.0005:0.003;
+    const swayY=Math.sin(t*1.7)*swayAmp;
+    const swayP=Math.sin(t*1.3+1.2)*swayAmp*0.7;
+    dir.applyEuler(new THREE.Euler(swayP,swayY,0,'YXZ'));
+    dir.normalize();
+    const origin=camera.position.clone();
+    const speed=260;
+    const vel=dir.clone().multiplyScalar(speed);
+    const trailGeom=new THREE.BufferGeometry();
+    const trailMat=new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:0.85});
+    const trail=new THREE.Line(trailGeom,trailMat);
+    scene.add(trail);
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8),new THREE.MeshBasicMaterial({color:0xffe066}));
+    mesh.position.copy(origin);
+    scene.add(mesh);
+    const bullet={pos:origin.clone(),vel:vel,mesh:mesh,trail:trail,trailPoints:[origin.clone()],alive:true,time:0,focused:focused};
+    bullets.push(bullet);
+    sfxShot();
+    aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
+    scopeEl.classList.remove('on');
+    if(gameMode==='classic'){ bulletsLeft=Math.max(0,bulletsLeft-1); }
+    updateAmmoDisplay();
+  }
+  function cancelAim(){
+    aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
+    scopeEl.classList.remove('on');
+  }
+  function getPos(e){ return {x:e.clientX, y:e.clientY}; }
+  function onPointerDown(e){
+    if(window._mode!=='playing') return;
+    if(e.button===2){ if(aimActive) cancelAim(); e.preventDefault(); return; }
+    if(e.button!==0 && e.pointerType==='mouse') return;
+    ensureAudio();
+    aimActive=true; aimYaw=0; aimPitch=0;
+    const p=getPos(e);
+    dragStartX=p.x; dragStartY=p.y;
+    lastMoveTime=performance.now()/1000;
+    holdStillTime=0;
+    scopeEl.classList.add('on');
+    try{ e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function onPointerMove(e){
+    if(window._mode!=='playing') return;
+    if(!aimActive) return;
+    const p=getPos(e);
+    const dx=p.x-dragStartX;
+    const dy=p.y-dragStartY;
+    aimYaw=dx*0.0025;
+    aimPitch=-dy*0.0025;
+    aimYaw=Math.max(-0.7,Math.min(0.7,aimYaw));
+    aimPitch=Math.max(-0.45,Math.min(0.45,aimPitch));
+    lastMoveTime=performance.now()/1000;
+    const rect=cancelEl.getBoundingClientRect();
+    const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
+    cancelHover=over;
+    if(over) cancelEl.classList.add('hover'); else cancelEl.classList.remove('hover');
+  }
+  function onPointerUp(e){
+    if(window._mode!=='playing') return;
+    if(e.button===2) return;
+    if(!aimActive) return;
+    const p=getPos(e);
+    const rect=cancelEl.getBoundingClientRect();
+    const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
+    if(over || cancelHover){ cancelAim(); }
+    else { fire(); }
+    cancelEl.classList.remove('hover');
+  }
+  renderer.domElement.addEventListener('pointerdown',onPointerDown);
+  window.addEventListener('pointermove',onPointerMove);
+  window.addEventListener('pointerup',onPointerUp);
+  window.addEventListener('contextmenu',e=>{ if(window._mode==='playing'){ e.preventDefault(); if(aimActive) cancelAim(); } });
+  function updateBullets(dt){
+    const gravity=14;
+    const windAccel=wind.speed*0.4;
+    const wx=Math.cos(wind.angle)*windAccel;
+    const wz=Math.sin(wind.angle)*windAccel;
+    for(let i=bullets.length-1;i>=0;i--){
+      const b=bullets[i];
+      if(!b.alive) continue;
+      b.vel.y-=gravity*dt;
+      b.vel.x+=wx*dt;
+      b.vel.z+=wz*dt;
+      b.pos.add(b.vel.clone().multiplyScalar(dt));
+      b.time+=dt;
+      b.mesh.position.copy(b.pos);
+      b.trailPoints.push(b.pos.clone());
+      if(b.trailPoints.length>80) b.trailPoints.shift();
+      const arr=new Float32Array(b.trailPoints.length*3);
+      b.trailPoints.forEach((pt,idx)=>{ arr[idx*3]=pt.x; arr[idx*3+1]=pt.y; arr[idx*3+2]=pt.z; });
+      b.trail.geometry.setAttribute('position',new THREE.BufferAttribute(arr,3));
+      b.trail.geometry.computeBoundingSphere();
+      let hitTarget=null;
+      for(const t of targets){ if(t.userData.hit) continue; const d=b.pos.distanceTo(t.position); if(d<t.userData.radius){ hitTarget=t; break; } }
+      if(hitTarget){
+        hitTarget.userData.hit=true; hitTarget.visible=false;
+        hits++;
+        const offX=b.pos.x-hitTarget.position.x;
+        const offY=b.pos.y-hitTarget.position.y;
+        const off=Math.sqrt(offX*offX+offY*offY);
+        const bull=off<0.22;
+        let gained=hitTarget.userData.value;
+        if(bull) gained+=50;
+        gained=Math.round(gained*comboMult);
+        score+=gained;
+        combo++; if(combo>bestCombo) bestCombo=combo;
+        comboMult=Math.min(3.0,1+combo*0.1);
+        sfxHit();
+        hitmarkerEl.classList.add('show');
+        setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
+        timeScale=0.35; slowMoTimer=0.45;
+        scene.remove(b.mesh); scene.remove(b.trail);
+        b.alive=false; bullets.splice(i,1);
+        scoreVal.textContent=score;
+        comboVal.textContent='x'+comboMult.toFixed(1);
+        continue;
+      }
+      if(b.pos.y<=0.05 || b.time>4 || b.pos.length()>500){
+        misses++;
+        combo=0; comboMult=1;
+        sfxMiss();
+        scene.remove(b.mesh); scene.remove(b.trail);
+        b.alive=false; bullets.splice(i,1);
+        scoreVal.textContent=score;
+        comboVal.textContent='x'+comboMult.toFixed(1);
+      }
+    }
+  }
+  function updateMovingTargets(dt){
+    const t=clock.getElapsedTime();
+    targets.forEach(tg=>{ if(tg.userData.moving && !tg.userData.hit){ tg.position.x=tg.userData.baseX+Math.sin(t*tg.userData.speed+tg.userData.phase)*tg.userData.range; } });
+  }
+  function updateFocus(dt,nowSec){
+    if(!aimActive){ focusProgress=Math.max(0,focusProgress-dt*3); focused=false; holdStillTime=0; }
+    else {
+      const still=(nowSec-lastMoveTime)>0.18;
+      if(still){
+        holdStillTime+=dt;
+        if(holdStillTime>0.35){
+          const prev=focusProgress;
+          focusProgress=Math.min(1,focusProgress+dt/0.35);
+          if(prev<0.5 && focusProgress>=0.5) sfxFocus();
+          focused=focusProgress>=0.99;
+        }
+      } else {
+        holdStillTime=0;
+        focusProgress=Math.max(0,focusProgress-dt*2.5);
+        focused=false;
+      }
+    }
+    const circ=251.3;
+    focusFg.setAttribute('stroke-dashoffset',String(circ*(1-focusProgress)));
+    if(focused) focusSvg.classList.add('focused'); else focusSvg.classList.remove('focused');
+  }
+  function updateCamera(){
+    let yaw=0,pitch=0;
+    if(aimActive){ yaw=aimYaw; pitch=aimPitch; }
+    const t=clock.getElapsedTime();
+    const swayAmp=(aimActive && !focused)?0.004:(aimActive?0.001:0.002);
+    const swayY=Math.sin(t*1.7)*swayAmp;
+    const swayP=Math.sin(t*1.3+1.2)*swayAmp*0.7;
+    camera.rotation.order='YXZ';
+    camera.rotation.y=yaw+swayY;
+    camera.rotation.x=pitch+swayP;
+    const targetFov=aimActive?18:75;
+    camera.fov+=(targetFov-camera.fov)*0.15;
+    camera.updateProjectionMatrix();
+  }
+  function updateDistDisplay(){
+    const ray=new THREE.Raycaster();
+    const ndc=new THREE.Vector2(0,0);
+    ray.setFromCamera(ndc,camera);
+    let best=null,bestD=Infinity;
+    for(const t of targets){
+      if(t.userData.hit) continue;
+      const dist=ray.ray.distanceToPoint(t.position);
+      if(dist<t.userData.radius*1.2 && t.position.z>0){
+        const d=camera.position.distanceTo(t.position);
+        if(d<bestD){ bestD=d; best=t; }
+      }
+    }
+    if(best){ distVal.textContent=Math.round(bestD)+' m'; }
+    else { distVal.textContent='--'; }
+  }
+  function loop(){
+    requestAnimationFrame(loop);
+    const now=performance.now()/1000;
+    let dt=now-lastTime; lastTime=now;
+    if(dt>0.1) dt=0.1;
+    const scaledDt=dt*timeScale;
+    const modeNow=window._mode;
+    if(modeNow==='playing'){
+      gameTime+=scaledDt;
+      if(slowMoTimer>0){ slowMoTimer-=dt; if(slowMoTimer<=0) timeScale=1; }
+      if(gameMode==='timed'){
+        timeLeft-=dt;
+        if(timeLeft<=0){ timeLeft=0; updateAmmoDisplay(); endGame(); return; }
+        updateAmmoDisplay();
+      }
+      updateFocus(scaledDt,now);
+      updateMovingTargets(scaledDt);
+      updateBullets(scaledDt);
+      updateCamera();
+      updateDistDisplay();
+      scoreVal.textContent=score;
+      comboVal.textContent='x'+comboMult.toFixed(1);
+      if(gameMode==='classic' && bulletsLeft<=0 && bullets.length===0){
+        if(!window._endPending){ window._endPending=true; setTimeout(()=>{ window._endPending=false; if(window._mode==='playing') endGame(); },600); }
+      }
+    } else {
+      camera.fov+=(75-camera.fov)*0.05;
+      camera.rotation.x+=(0-camera.rotation.x)*0.05;
+      camera.rotation.y+=(0-camera.rotation.y)*0.05;
+      camera.updateProjectionMatrix();
+    }
+    renderer.render(scene,camera);
+  }
+  lastTime=performance.now()/1000;
+  loop();
+
+  document.getElementById('btnClassic').addEventListener('click',()=>{ sfxClick(); startGame('classic'); });
+  document.getElementById('btnTimed').addEventListener('click',()=>{ sfxClick(); startGame('timed'); });
+  document.getElementById('btnReplay').addEventListener('click',()=>{ sfxClick(); startGame(gameMode); });
+  document.getElementById('btnMenu').addEventListener('click',()=>{ sfxClick();
+    targets.forEach(t=>scene.remove(t)); targets=[];
+    bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
+    hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
+    menuEl.classList.remove('hidden');
+    window._mode='menu';
+  });
+  window.addEventListener('resize',()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+  loadBests();
+})();
+</script>
+</body>
+</html>
