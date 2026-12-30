@@ -226,7 +226,7 @@
   let bulletsLeft=10, timeLeft=60;
   let score=0, combo=0, bestCombo=0, comboMult=1;
   let hits=0, misses=0;
-  let targets=[], bullets=[], particles=[];
+  let targets=[], bullets=[], particles=[], ragdollParts=[];
   let timeScale=1, slowMoTimer=0;
   let wind={speed:2, angle:Math.random()*Math.PI*2};
   let aimActive=false, aimYaw=0, aimPitch=0;
@@ -318,19 +318,69 @@
     scene.add(group); targets.push(group); return group;
   }
 
+  const CHARACTER_STYLES=[
+    {shirt:0xe63946,pants:0x1f2937,skin:0xf5c9a8,helmet:0x374151,accent:0xfbbf24},
+    {shirt:0x3b82f6,pants:0x111827,skin:0xe8b89a,helmet:0xfbbf24,accent:0xef4444},
+    {shirt:0x10b981,pants:0x374151,skin:0xd9a07a,helmet:0x1f2937,accent:0xfbbf24},
+    {shirt:0xf59e0b,pants:0x1f2937,skin:0xf5c9a8,helmet:0x6b7280,accent:0xef4444},
+    {shirt:0x8b5cf6,pants:0x111827,skin:0xe8b89a,helmet:0x10b981,accent:0xfbbf24}
+  ];
+  function applyCharacterStyle(root){
+    const style=CHARACTER_STYLES[Math.floor(Math.random()*CHARACTER_STYLES.length)];
+    root.traverse(o=>{
+      if(!o.isMesh || !o.material) return;
+      const name=(o.name||'').toLowerCase();
+      let color=null;
+      if(name.includes('shirt')||name.includes('torso')||name.includes('body')||name.includes('top')) color=style.shirt;
+      else if(name.includes('pant')||name.includes('leg')||name.includes('bottom')) color=style.pants;
+      else if(name.includes('skin')||name.includes('head')||name.includes('face')||name.includes('hand')) color=style.skin;
+      else if(name.includes('helmet')||name.includes('hat')||name.includes('cap')) color=style.helmet;
+      else if(name.includes('accent')||name.includes('stripe')) color=style.accent;
+      if(color!==null){
+        if(!o.material.color) o.material.color=new THREE.Color(color);
+        else o.material.color.setHex(color);
+      }
+    });
+  }
+  let characterTemplate=null;
+  function loadCharacterTemplate(){
+    if(typeof THREE.GLTFLoader!=='function') return;
+    const loader=new THREE.GLTFLoader();
+    loader.load('assets/character.glb', function(gltf){
+      const model=gltf.scene|| (gltf.scenes&&gltf.scenes[0]);
+      if(!model) return;
+      const box=new THREE.Box3().setFromObject(model);
+      const size=box.getSize(new THREE.Vector3());
+      const s=size.y>0 ? 1.7/size.y : 1;
+      model.scale.setScalar(s);
+      const box2=new THREE.Box3().setFromObject(model);
+      model.position.y -= box2.min.y;
+      characterTemplate=model;
+    }, undefined, function(){ characterTemplate=null; });
+  }
+  try{ loadCharacterTemplate(); }catch(e){ characterTemplate=null; }
+
   function makeEnemy(x,y,z,moving){
     const g=new THREE.Group();
-    const shirtColors=[0xe63946,0x3b82f6,0xf59e0b,0x10b981,0x8b5cf6,0xec4899];
-    const shirtColor=shirtColors[Math.floor(Math.random()*shirtColors.length)];
-    const pantsColor=0x1f2937;
-    const skinColor=0xf5c9a8;
+    if(characterTemplate){
+      const model=characterTemplate.clone(true);
+      applyCharacterStyle(model);
+      g.add(model);
+      g.position.set(x,0,z);
+      const value=moving?220:180;
+      const radius=0.45;
+      g.userData={type:'enemy',baseX:x,baseY:0,baseZ:z,moving:!!moving,hit:false,value,radius,phase:Math.random()*Math.PI*2,speed:0.5+Math.random()*0.5,range:2+Math.random()*2,aimY:0.9,dead:false,deathT:0,breath:Math.random()*Math.PI*2,body:model};
+      scene.add(g); targets.push(g); return g;
+    }
+    const style=CHARACTER_STYLES[Math.floor(Math.random()*CHARACTER_STYLES.length)];
+    const shirtColor=style.shirt, pantsColor=style.pants, skinColor=style.skin, helmetColor=style.helmet;
     const body=new THREE.Group(); body.position.y=0.9; g.add(body);
     const pelvis=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.16,0.18),new THREE.MeshLambertMaterial({color:pantsColor})); pelvis.position.y=0; body.add(pelvis);
     const torso=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.48,0.2),new THREE.MeshLambertMaterial({color:shirtColor})); torso.position.y=0.3; body.add(torso);
     const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.1,6),new THREE.MeshLambertMaterial({color:skinColor})); neck.position.y=0.6; body.add(neck);
     const head=new THREE.Mesh(new THREE.SphereGeometry(0.15,10,10),new THREE.MeshLambertMaterial({color:skinColor})); head.position.y=0.76; body.add(head);
-    const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0x374151})); helmet.position.y=0.8; body.add(helmet);
-    const goggles=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.07),new THREE.MeshLambertMaterial({color:0x111827})); goggles.position.set(0,0.76,0.12); body.add(goggles);
+    const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:helmetColor})); helmet.position.y=0.8; body.add(helmet);
+    const goggles=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.07),new THREE.MeshLambertMaterial({color:style.accent})); goggles.position.set(0,0.76,0.12); body.add(goggles);
     const armL=new THREE.Group(); armL.position.set(-0.24,0.48,0); body.add(armL);
     const armMeshL=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.42,6),new THREE.MeshLambertMaterial({color:shirtColor})); armMeshL.position.y=-0.21; armL.add(armMeshL);
     const handL=new THREE.Mesh(new THREE.SphereGeometry(0.045,6,6),new THREE.MeshLambertMaterial({color:skinColor})); handL.position.y=-0.42; armL.add(handL);
@@ -367,7 +417,7 @@
     if(typeof THREE.GLTFLoader!=='function'){ makeEnemy(x,y,z,moving); return; }
     let loader=null;
     try{ loader=new THREE.GLTFLoader(); }catch(e){ makeEnemy(x,y,z,moving); return; }
-    loader.load('assets/model.glb',function(gltf){
+    loader.load('assets/character.glb',function(gltf){
       const model=gltf.scene||gltf.scenes[0];
       const wrapper=new THREE.Group();
       model.scale.set(0.6,0.6,0.6);
@@ -399,6 +449,7 @@
     score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0;
     bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
+    ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
     timeScale=1; slowMoTimer=0;
     aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
     gameTime=0;
@@ -417,6 +468,7 @@
     window._mode='ended';
     bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
+    ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
     hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
     document.getElementById('endMode').textContent=(gameMode==='classic'?'Klasik (10 Mermi)':'Zaman Yarisi (60sn)');
     document.getElementById('endScore').textContent=score;
@@ -579,9 +631,11 @@
         hitTarget.userData.hit=true;
         const isBarrel=hitTarget.userData.explodes;
         const isEnemy=hitTarget.userData.type==='enemy';
-        if(isEnemy){ hitTarget.userData.dead=true; }
         const center=targetCenter(hitTarget);
+        const isHeadshot = isEnemy && (center.y - hitTarget.position.y) > 1.25;
+        if(isEnemy){ hitTarget.userData.dead=true; spawnRagdoll(hitTarget, center, isHeadshot); }
         let gained=hitTarget.userData.value;
+        let bull=false;
         if(isBarrel){
           hitTarget.visible=false;
           burst(center, 0xff6600, 22);
@@ -596,7 +650,7 @@
           const offX=b.pos.x-center.x;
           const offY=b.pos.y-center.y;
           const off=Math.sqrt(offX*offX+offY*offY);
-          const bull=off<0.22;
+          bull=off<0.22;
           if(bull){ gained+=50; showPopup('BULLSEYE! +'+gained, center, '#ffd700'); }
           else { showPopup('+'+gained, center, '#ff5a66'); }
         }
@@ -608,7 +662,7 @@
         confetti(center, 18);
         hitmarkerEl.classList.add('show');
         setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
-        timeScale=0.35; slowMoTimer=0.45;
+        if(isHeadshot||bull){ timeScale=0.25; slowMoTimer=0.6; } else { timeScale=0.35; slowMoTimer=0.45; }
         scene.remove(b.mesh); scene.remove(b.trail);
         b.alive=false; bullets.splice(i,1);
         scoreVal.textContent=score;
@@ -629,6 +683,55 @@
     }
   }
 
+  function spawnRagdoll(enemy, hitPoint, headshot){
+    const dir=new THREE.Vector3(); camera.getWorldDirection(dir);
+    const force = headshot ? 16 : 9;
+    const up = headshot ? 7 : 4;
+    enemy.traverse(o=>{
+      if(!o.isMesh) return;
+      const wpos=new THREE.Vector3(); o.getWorldPosition(wpos);
+      const wrot=new THREE.Quaternion(); o.getWorldQuaternion(wrot);
+      const clone=o.clone();
+      clone.position.copy(wpos);
+      clone.quaternion.copy(wrot);
+      if(clone.material){ clone.material=clone.material.clone(); clone.material.transparent=true; clone.material.opacity=1; }
+      scene.add(clone);
+      const vel=dir.clone().multiplyScalar(force+Math.random()*4);
+      vel.y += up + Math.random()*3;
+      vel.x += (Math.random()-0.5)*4;
+      vel.z += (Math.random()-0.5)*4;
+      const ang=new THREE.Vector3((Math.random()-0.5)*10,(Math.random()-0.5)*10,(Math.random()-0.5)*10);
+      ragdollParts.push({mesh:clone, vel:vel, ang:ang, life: headshot?2.8:2.2, maxLife: headshot?2.8:2.2, headshot:!!headshot});
+      // helmet pop extra on headshot
+      if(headshot && o.geometry && o.geometry.type==='SphereGeometry' && (o.position.y>0.7)){
+        // extra upward impulse handled by higher force already
+      }
+    });
+    // extra helmet pop: find helmet mesh clone? already included
+    enemy.visible=false;
+    // cap total parts
+    while(ragdollParts.length>150){ const r=ragdollParts.shift(); scene.remove(r.mesh); }
+  }
+  function updateRagdoll(dt){
+    for(let i=ragdollParts.length-1;i>=0;i--){
+      const r=ragdollParts[i];
+      r.vel.y -= 18*dt;
+      r.mesh.position.addScaledVector(r.vel, dt);
+      r.mesh.rotation.x += r.ang.x*dt;
+      r.mesh.rotation.y += r.ang.y*dt;
+      r.mesh.rotation.z += r.ang.z*dt;
+      r.ang.multiplyScalar(0.98);
+      if(r.mesh.position.y < 0.05){
+        r.mesh.position.y=0.05;
+        if(Math.abs(r.vel.y)>1.2){ r.vel.y *= -0.3; r.vel.x*=0.75; r.vel.z*=0.75; }
+        else { r.vel.y=0; r.vel.x*=0.85; r.vel.z*=0.85; }
+      }
+      r.life -= dt;
+      const fade=Math.max(0, r.life/0.8);
+      if(r.mesh.material){ r.mesh.material.opacity=Math.min(r.mesh.material.opacity||1, 0.3+fade*0.7); }
+      if(r.life<=0){ scene.remove(r.mesh); ragdollParts.splice(i,1); }
+    }
+  }
   function updateMovingTargets(dt){
     const t=clock.getElapsedTime();
     targets.forEach(tg=>{ if(tg.userData.moving && !tg.userData.hit){ tg.position.x=tg.userData.baseX+Math.sin(t*tg.userData.speed+tg.userData.phase)*tg.userData.range; } });
@@ -650,21 +753,15 @@
       const d=tg.userData;
       if(d.dead){
         d.deathT+=dt;
-        const k=Math.min(1,d.deathT/0.7);
-        d.body.rotation.x=-k*1.4;
-        d.body.position.y=0.9-k*0.6;
-        d.armL.rotation.z=-k*1.2;
-        d.armR.rotation.z=k*1.2;
-        tg.position.y=-k*0.2;
-        if(d.deathT>1.6){ tg.visible=false; }
+        if(d.body && d.body!==tg){ d.body.rotation.x=-Math.min(1,d.deathT/0.7)*1.4; }
+        if(d.deathT>0.1){ tg.visible=false; }
         return;
       }
       // breathing / sway
       d.breath+=dt*2;
-      d.body.rotation.x=Math.sin(d.breath)*0.04;
-      d.body.rotation.z=Math.sin(d.breath*0.7+d.phase)*0.03;
-      d.armL.rotation.z=Math.sin(d.breath*0.8)*0.08;
-      d.armR.rotation.z=-Math.sin(d.breath*0.8)*0.08;
+      if(d.body){ d.body.rotation.x=Math.sin(d.breath)*0.04; d.body.rotation.z=Math.sin(d.breath*0.7+d.phase)*0.03; }
+      if(d.armL) d.armL.rotation.z=Math.sin(d.breath*0.8)*0.08;
+      if(d.armR) d.armR.rotation.z=-Math.sin(d.breath*0.8)*0.08;
       if(d.moving && !d.hit){ tg.position.x=d.baseX+Math.sin(t*d.speed+d.phase)*d.range; }
     });
   }
@@ -756,6 +853,7 @@
       updateFocus(scaledDt,now);
       updateMovingTargets(scaledDt);
       updateEnemies(scaledDt);
+      updateRagdoll(scaledDt);
       updateEnv(scaledDt);
       updateBullets(scaledDt);
       updateParticles(scaledDt);
@@ -773,6 +871,7 @@
       camera.rotation.y+=(0-camera.rotation.y)*0.05;
       camera.updateProjectionMatrix();
       updateEnv(dt);
+      updateRagdoll(dt);
       updateParticles(dt);
     }
     renderer.render(scene,camera);
@@ -787,6 +886,7 @@
     targets.forEach(t=>scene.remove(t)); targets=[];
     bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
+    ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
     hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
     menuEl.classList.remove('hidden');
     window._mode='menu';
