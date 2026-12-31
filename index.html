@@ -89,6 +89,18 @@
   @keyframes bannerIn { 0% { opacity:0; transform:translate(-50%,12px) scale(0.96); } 14% { opacity:1; transform:translate(-50%,0) scale(1); } 72% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-10px); } }
   #redFlash { position:fixed; inset:0; z-index:11; pointer-events:none; opacity:0; background:radial-gradient(circle at center, rgba(255,40,40,0.35) 0%, rgba(200,0,0,0.8) 100%); transition:opacity .12s; }
   #redFlash.on { opacity:1; }
+  /* Delici 7.62: sarj rozeti, hizalama ipucu, altin crosshair */
+  #pierceBadge { position:absolute; top:calc(68px + var(--sat)); left:50%; transform:translateX(-50%); padding:3px 12px; background:rgba(15,15,18,0.62); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:11px; font-weight:800; letter-spacing:1.4px; color:rgba(255,255,255,0.72); white-space:nowrap; pointer-events:none; backdrop-filter:blur(2px); }
+  #pierceBadge .pbLabel { color:rgba(255,255,255,0.5); font-weight:700; }
+  #pierceBadge .pbDots { color:#ffd27a; letter-spacing:2px; }
+  #pierceBadge.ready { color:#1a1206; background:linear-gradient(180deg,#ffd76a,#ffab24); border-color:#ffe7a3; box-shadow:0 0 12px rgba(255,170,36,0.65); animation:piercePulse 0.9s ease-in-out infinite; }
+  @keyframes piercePulse { 0%,100% { transform:translateX(-50%) scale(1); box-shadow:0 0 8px rgba(255,170,36,0.45); } 50% { transform:translateX(-50%) scale(1.06); box-shadow:0 0 18px rgba(255,190,60,0.9); } }
+  #alignHint { position:absolute; top:calc(50% + 44px); left:50%; transform:translateX(-50%); padding:2px 10px; background:rgba(20,14,4,0.72); border:1px solid rgba(255,176,32,0.85); border-radius:4px; color:#ffc04d; font-weight:900; font-size:13px; letter-spacing:1.5px; white-space:nowrap; text-shadow:0 1px 4px #000; pointer-events:none; }
+  .crosshair.pierce::before,.crosshair.pierce::after { background:#ffb020; box-shadow:0 0 8px #ff8a00; }
+  @media (max-width: 640px) {
+    #pierceBadge { top:calc(56px + var(--sat)); font-size:10px; padding:2px 10px; }
+    #alignHint { top:calc(50% + 38px); font-size:11px; padding:2px 8px; }
+  }
   #endScreen h2.win { color:#7cff8a; }
   #endScreen h2.lose { color:var(--red2); }
   .stars { color:var(--gold); font-size:clamp(30px,8vw,54px); letter-spacing:6px; margin-bottom:4px; text-shadow:0 2px 8px rgba(0,0,0,0.6); }
@@ -143,10 +155,12 @@
     <div class="hudBox"><div class="label">Puan</div><div class="val" id="scoreVal">0</div></div>
     <div class="hudBox"><div class="label">Rüzgar</div><div class="val" id="windVal">0 m/s</div></div>
   </div>
+  <div id="pierceBadge"><span class="pbLabel">KOMBO</span> <span class="pbDots">○○</span></div>
   <div class="hudCenter">
     <div id="focusRing"><svg id="focusSvg" viewBox="0 0 90 90"><circle class="bg" cx="45" cy="45" r="40"></circle><circle class="fg" id="focusFg" cx="45" cy="45" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle></svg></div>
   </div>
   <div class="crosshair"></div>
+  <div id="alignHint" class="hidden">x2 HİZALI</div>
   <div id="cancelZone">İPTAL</div>
 </div>
 <div id="scopeOverlay"></div>
@@ -192,6 +206,12 @@
   function sfxExplode(){ ensureAudio(); playNoise(0.4,300,0.7,'lowpass'); playTone(60,0.4,0.6,'sawtooth',20); }
   // HEAD isabeti: net yuksek "cit/cat" + alt bass darbesi.
   function sfxHeadshotImpact(){ ensureAudio(); playTone(3400,0.035,0.32,'square',1800); playNoise(0.055,5200,0.55,'highpass'); playTone(1550,0.11,0.28,'triangle',850); playTone(56,0.28,0.9,'sine',24); }
+  // Delici 7.62: metalik/keskin yuksek frekansli cikis.
+  function sfxPierceShot(){ ensureAudio(); sfxShot(); playTone(2600,0.06,0.3,'square',1400); playNoise(0.05,6500,0.35,'highpass'); playTone(3900,0.09,0.18,'triangle',2200); }
+  // Her ekstra deliste kisa kademeli "cat" darbesi.
+  function sfxPierceThrough(n){ ensureAudio(); const k=1+((n||2)-2)*0.18; playTone(3200*k,0.03,0.3,'square',1600*k); playNoise(0.045,5600,0.4,'highpass'); playTone(1200*k,0.06,0.18,'triangle',700*k); }
+  // Collateral basari tonu.
+  function sfxCollateral(tier){ ensureAudio(); const k=1+((tier||2)-2)*0.15; playTone(880*k,0.1,0.32,'triangle',1320*k); playTone(1560*k,0.16,0.22,'sine',2090*k); playNoise(0.08,3800,0.22,'highpass'); }
   // Varil: uzun gum patlama.
   function sfxBigExplosion(){ ensureAudio(); playNoise(0.85,260,0.95,'lowpass'); playNoise(0.35,1100,0.35,'bandpass'); playTone(50,0.9,0.85,'sawtooth',16); playTone(90,0.4,0.4,'triangle',28); }
   // Sürgü çekme: kisa "şak-şuk".
@@ -386,6 +406,8 @@
   let bulletsLeft=0;
   let score=0, combo=0, bestCombo=0, comboMult=1;
   let hits=0, misses=0, headshots=0;
+  let comboCount=0, pierceReady=false, aimAlignCount=0, muzzleGlow=null;
+  let chapterPairs=[];
   let chapter=1, chapterEnding=false, pendingLose=null, zombieTotal=0, currentStars=0;
   let targets=[], bullets=[], particles=[], ragdollParts=[], gibs=[];
   const MAX_GIBS=80, GRAVITY=14, ZERO_DIST=25, RAGDOLL_GRAVITY=26, RAGDOLL_FRICTION=18, RAGDOLL_BOUNCE=0.16;
@@ -421,6 +443,9 @@
   const windVal=document.getElementById('windVal');
   const chapterVal=document.getElementById('chapterVal');
   const zombieVal=document.getElementById('zombieVal');
+  const pierceBadgeEl=document.getElementById('pierceBadge');
+  const alignHintEl=document.getElementById('alignHint');
+  const crosshairEl=document.querySelector('.crosshair');
   const focusFg=document.getElementById('focusFg');
   const focusSvg=document.getElementById('focusSvg');
   const bestChapterEl=document.getElementById('bestChapter');
@@ -1332,11 +1357,51 @@
     }
     const zs=plan.zombies||[];
     zombieTotal=zs.length;
+    // Bolum 2+: yelpazeyi bozmadan bazi zombiler ayni hat uzerinde arkaya arkaya (single-file)
+    // yurur; boylece delici mermiyle cifte vurus firsatlari dogal olusur.
+    chapterPairs=[];
+    const pairFollowers={};
+    const pairUsed={};
+    if(chapter>=2 && civs.length && zs.length>=2){
+      const nc=civs.length;
+      function canPair(i){
+        return i+1<zs.length && !pairUsed[i] && !pairUsed[i+1] && (i%nc)===((i+1)%nc) && zs[i].type!=='zombieChubby';
+      }
+      let made=0;
+      for(let i=0;i<zs.length-1 && made<1;i++){
+        if(canPair(i)){ pairFollowers[i+1]=i; pairUsed[i]=pairUsed[i+1]=true; made++; }
+      }
+      for(let i=0;i<zs.length-1 && made<2;i++){
+        if(!pairUsed[i] && canPair(i) && Math.random()<0.35){ pairFollowers[i+1]=i; pairUsed[i]=pairUsed[i+1]=true; made++; }
+      }
+    }
+    const leaderInfo={};
     for(let i=0;i<zs.length;i++){
-      const sp=pickSpawn(i);
       const zdef=zs[i];
-      const civ=civs.length?civs[i%civs.length]:null;
-      const goal=goalFor(civ,i,sp);
+      let sp=null, civ=civs.length?civs[i%civs.length]:null, goal=null, paired=false;
+      const li=pairFollowers[i];
+      if(li!==undefined && leaderInfo[li]){
+        const L=leaderInfo[li];
+        const ddx=L.sp[0]-L.goal.x, ddz=L.sp[1]-L.goal.z;
+        const dl=Math.hypot(ddx,ddz)||1;
+        const ux=ddx/dl, uz=ddz/dl;
+        for(const spacing of [2.6,2.0,1.6,1.35]){
+          const fx=L.sp[0]+ux*spacing, fz=L.sp[1]+uz*spacing;
+          const gx=L.goal.x+ux*1.15, gz=L.goal.z+uz*1.15;
+          if(fx<-6.0 || fx>6.0 || fz<-41.0 || fz>-23.5) continue;
+          if(gx<-5.6 || gx>5.7 || gz<-18.0 || gz>-9.0) continue;
+          if(Math.hypot(fx-L.sp[0], fz-L.sp[1])<1.25) continue;
+          sp=[fx,fz];
+          goal={x:gx, z:gz};
+          civ=L.civ;
+          paired=true;
+          usedXZ.push(sp);
+          break;
+        }
+      }
+      if(!sp){ sp=pickSpawn(i); goal=goalFor(civ,i,sp); }
+      if(!paired) leaderInfo[i]={sp:sp.slice(), goal:{x:goal.x,z:goal.z}, civ:civ};
+      else chapterPairs.push({leader:li, follower:i, leaderSpawn:leaderInfo[li].sp.slice(), followerSpawn:sp.slice(), leaderGoal:{x:leaderInfo[li].goal.x,z:leaderInfo[li].goal.z}, followerGoal:{x:goal.x,z:goal.z}});
       const yaw=civ?Math.atan2(goal.x-sp[0], goal.z-sp[1]):0;
       const isFast=!!zdef.fast;
       const hp=zdef.type==='zombieChubby'?2:1;
@@ -1350,6 +1415,7 @@
         f.rotation.y=yaw;
       }
     }
+    if(chapterPairs.length) console.log('CHAPTER PAIRS:', JSON.stringify(chapterPairs));
     // Variller: sivilin en az 7 m uzaginda, zombi guzergahinda
     const nBarrels=Math.min(plan.barrels||0, BARREL_SPOTS.length);
     for(let i=0;i<nBarrels;i++){
@@ -1397,6 +1463,7 @@
     const plan=chapterPlan(chapter);
     gameMode='protect';
     score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0;
+    comboCount=0; pierceReady=false; aimAlignCount=0;
     chapterEnding=false; pendingLose=null; currentStars=0;
     gameTime=0;
     bulletsLeft=plan.ammo;
@@ -1427,6 +1494,40 @@
       const html=s+' m/s <span>'+arrow+'</span>';
       if(html!==updateHUD._wind){ updateHUD._wind=html; windVal.innerHTML=html; }
     }
+    updatePierceBadge();
+  }
+  // Delici sarj rozeti: normalde KOMBO ○○ / ●○, dolunca nabiz atan altin DELİCİ HAZIR.
+  function updatePierceBadge(){
+    if(!pierceBadgeEl) return;
+    if(pierceReady){
+      if(!pierceBadgeEl.classList.contains('ready')){ pierceBadgeEl.classList.add('ready'); pierceBadgeEl.innerHTML='DELİCİ HAZIR'; }
+    } else {
+      const dots=comboCount>=2?'●●':(comboCount>=1?'●○':'○○');
+      const html='<span class="pbLabel">KOMBO</span> <span class="pbDots">'+dots+'</span>';
+      if(pierceBadgeEl.classList.contains('ready') || pierceBadgeEl.innerHTML!==html){ pierceBadgeEl.classList.remove('ready'); pierceBadgeEl.innerHTML=html; }
+    }
+  }
+  // Geçerli zombi isabeti (Chubby ilk govde vurusu dahil) sarji artirir; headshot dogrudan hazir eder.
+  function registerZombieHit(isHeadshot){
+    if(isHeadshot){ pierceReady=true; comboCount=0; }
+    else { comboCount++; if(comboCount>=2){ pierceReady=true; comboCount=0; } }
+    updatePierceBadge();
+  }
+  // Collateral odulu: tek mermiyle >=2 hedef (zombi veya zombi+varil).
+  function applyCollateralReward(count, center, shot){
+    const tier=Math.min(3, count);
+    const prevTier=(shot && shot.awarded)||0;
+    if(tier<=prevTier) return;
+    const totalPts=tier>=3?500:250;
+    const prevPts=prevTier>=3?500:(prevTier>=2?250:0);
+    score+=(totalPts-prevPts);
+    if(prevTier<2){ bulletsLeft++; }
+    if(shot) shot.awarded=tier;
+    showPopup('DELİCİ x'+tier+'! +1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#ffb020');
+    showPopup('+'+totalPts, center.clone().add(new THREE.Vector3(0,0.8,0)), '#ffd700');
+    sfxCollateral(tier);
+    console.log('COLLATERAL: x'+tier+', +'+totalPts+' puan, +1 mermi -> ammo='+bulletsLeft+', score='+score);
+    updateHUD();
   }
   function loseChapter(reason){
     if(window._mode!=='playing' || chapterEnding) return;
@@ -1518,7 +1619,7 @@
     return n;
   }
   // Ayni balistik + ruzgar + yerçekimi formulu ve mevcut checkHit ile atisi onceden hesapla.
-  function simulateShot(origin, vel){
+  function simulateShot(origin, vel, pierce){
     const dt=1/240;
     const windAccel=wind.speed*0.4;
     const wx=Math.cos(wind.angle)*windAccel, wz=Math.sin(wind.angle)*windAccel;
@@ -1526,6 +1627,46 @@
     const path=[{pos:p.clone(), time:0}];
     const probe={prevPos:prev, pos:p};
     let time=0;
+    if(pierce){
+      const hits=[]; const skip=new Set();
+      function truncateAt(h){
+        const tp=h.time;
+        while(path.length>1 && path[path.length-1].time>tp) path.pop();
+        path.push({pos:h.point.clone(), time:tp});
+      }
+      for(let i=0;i<960;i++){
+        prev.copy(p);
+        v.y-=GRAVITY*dt; v.x+=wx*dt; v.z+=wz*dt;
+        p.addScaledVector(v,dt);
+        time+=dt;
+        probe.prevPos=prev; probe.pos=p;
+        let guard=0;
+        while(guard++<6){
+          const h=checkHit(probe, {skip:skip, skipCiv:hits.length>0});
+          if(!h) break;
+          h.time=(time-dt)+h.t*dt;
+          if(h.target.userData.type==='civilian'){
+            // Dogrudan ilk temas sivil: kayip kurali aynen devam eder.
+            path.push({pos:h.point.clone(), time:time});
+            return {hit:h, hits:hits, path:path, time:time, vel:v.clone(), pierce:true};
+          }
+          hits.push(h);
+          skip.add(h.target);
+          if(h.target.userData.explodes || hits.length>=3){
+            truncateAt(h);
+            return {hit:hits[hits.length-1], hits:hits, path:path, time:h.time, vel:v.clone(), pierce:true};
+          }
+        }
+        path.push({pos:p.clone(), time:time});
+        if(p.y<=0.05 || time>4 || p.length()>500) break;
+      }
+      if(hits.length){
+        const last=hits[hits.length-1];
+        truncateAt(last);
+        return {hit:last, hits:hits, path:path, time:last.time, vel:v.clone(), pierce:true};
+      }
+      return {hit:null, hits:hits, path:path, time:time, vel:v.clone(), pierce:true};
+    }
     for(let i=0;i<960;i++){
       prev.copy(p);
       v.y-=GRAVITY*dt; v.x+=wx*dt; v.z+=wz*dt;
@@ -1573,7 +1714,7 @@
     seam.position.z=-0.03; g.add(seam);
     // Hafif arka parlama.
     const glow=new THREE.Mesh(new THREE.SphereGeometry(0.052,8,6),new THREE.MeshBasicMaterial({color:0xffcc88,transparent:true,opacity:0.32,blending:THREE.AdditiveBlending,depthWrite:false}));
-    glow.position.z=-0.13; g.add(glow);
+    glow.position.z=-0.13; glow.name='cineGlow'; g.add(glow);
     g.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; });
     g.visible=false;
     scene.add(g);
@@ -1616,7 +1757,7 @@
       _cineV3.crossVectors(_cineV1,_cineV2);
       if(_cineV3.lengthSq()<1e-10) _cineV3.copy(bc.right);
       _cineV3.normalize();
-      const w=0.075*f*f;
+      const w=(bc && bc.pierce?0.105:0.075)*f*f;
       arr[i*6]=p.x+_cineV3.x*w; arr[i*6+1]=p.y+_cineV3.y*w; arr[i*6+2]=p.z+_cineV3.z*w;
       arr[i*6+3]=p.x-_cineV3.x*w; arr[i*6+4]=p.y-_cineV3.y*w; arr[i*6+5]=p.z-_cineV3.z*w;
     }
@@ -1624,18 +1765,23 @@
     rib.geometry.setDrawRange(0,(N-1)*6);
     rib.visible=true;
   }
-  function startBulletCam(trigger, pred, vel, origin){
+  function startBulletCam(trigger, pred, vel, origin, shot){
     if(bulletCam && bulletCam.active) endBulletCam(true);
     const dir=vel.clone().normalize();
     const right=new THREE.Vector3().crossVectors(dir,_cineUP);
     if(right.lengthSq()<1e-6) right.set(1,0,0);
     right.normalize();
-    const flight=Math.max(0.02, pred.time||0.1);
+    const hitList=(pred.hits && pred.hits.length)?pred.hits.slice():[pred.hit];
+    const finalHit=hitList[hitList.length-1];
+    const totalTime=Math.max(1e-6, pred.time || finalHit.time || 0.1);
+    const hitFracs=hitList.map(function(h,i){ return (i===hitList.length-1)?1:Math.max(0.02,Math.min(0.98,(h.time||0)/totalTime)); });
+    const pierce=!!pred.pierce;
+    const flight=Math.max(0.02, totalTime);
     const phase2Dur=Math.max(0.8, Math.min(1.0, flight/0.14));
     const phase3Dur=CINE_PHASE3;
     const total=CINE_LAUNCH+phase2Dur+phase3Dur;
-    const hitPoint=pred.hit.point.clone();
-    const target=pred.hit.target;
+    const hitPoint=finalHit.point.clone();
+    const target=finalHit.target;
     const orbitCenter=target.position.clone();
     orbitCenter.y=Math.max(0.9, Math.min(2.1, hitPoint.y));
     const camA=origin.clone().addScaledVector(dir,-0.36).addScaledVector(right,0.32).addScaledVector(_cineUP,0.09);
@@ -1643,7 +1789,8 @@
     bulletCam={
       active:true, trigger:trigger, phase:'launch', phaseT:0, total:total,
       path:pred.path, flight:flight, phase1Dur:CINE_LAUNCH, phase2Dur:phase2Dur, phase3Dur:phase3Dur,
-      hit:pred.hit, vel:vel.clone(), dir:dir, right:right, origin:origin.clone(), hitPoint:hitPoint,
+      hit:finalHit, hits:hitList, hitFracs:hitFracs, nextHit:0, freezeT:0, pierce:pierce, shot:shot||null,
+      vel:vel.clone(), dir:dir, right:right, origin:origin.clone(), hitPoint:hitPoint,
       orbitCenter:orbitCenter, impactApplied:false, returnPlayed:false, returnInit:false,
       camA:camA, camB:camB, roll:0, skipped:false, tsStart:Math.max(0.14,Math.min(1,timeScale||1)),
       orbitAng0:0, orbitRadius:2.8, orbitHeight:1.5, orbitSign:1, orbitEndPos:new THREE.Vector3(), orbitEndQuat:new THREE.Quaternion(), fovReturn:52,
@@ -1655,6 +1802,9 @@
     mesh.quaternion.copy(_cineQ1);
     const rib=getCineRibbon();
     rib.visible=true; rib.geometry.setDrawRange(0,0);
+    if(rib.material){ rib.material.color.setHex(pierce?0xffb347:0xfff1c4); rib.material.opacity=pierce?0.44:0.3; }
+    const bGlow=bulletCamBullet.getObjectByName('cineGlow');
+    if(bGlow && bGlow.material) bGlow.material.color.setHex(pierce?0xffb040:0xffcc88);
     document.body.classList.add('bulletcam');
     cancelEl.classList.remove('hover');
     slowMoTimer=0; camPunch=0;
@@ -1667,7 +1817,7 @@
     if(bulletCamRibbon){ bulletCamRibbon.visible=false; bulletCamRibbon.geometry.setDrawRange(0,0); }
     if(!bc.impactApplied){
       bc.impactApplied=true;
-      applyHit(bc.hit, bc.vel, {fromBulletCam:true});
+      applyHit(bc.hit, bc.vel, {fromBulletCam:true, pierce:bc.pierce, shot:bc.shot});
     }
     const C=bc.orbitCenter;
     bc.impactCamPos.copy(camera.position);
@@ -1681,6 +1831,8 @@
   }
   function updateBulletCam(dt){
     const bc=bulletCam; if(!bc||!bc.active) return;
+    // Delici ara isabette kisa hitstop (0.05 sn): mermi ve kamera donuk kalir.
+    if(bc.freezeT>0){ bc.freezeT-=dt; return; }
     const mesh=bulletCamBullet;
     bc.phaseT+=dt;
     const dir=bc.dir, right=bc.right;
@@ -1724,7 +1876,19 @@
       camera.lookAt(_cineV2);
       camera.fov=52; camera.updateProjectionMatrix();
       timeScale=0.14;
-      if(p>=1) enterBulletCamImpact(bc);
+      // Ara delisler: mermi her hit noktasina ulastiginda hedef o anda vurulur.
+      while(bc.nextHit < bc.hits.length-1 && u >= bc.hitFracs[bc.nextHit]-1e-3){
+        const ih=bc.hits[bc.nextHit];
+        bc.nextHit++;
+        applyHit(ih, bc.vel, {fromBulletCam:true, pierce:bc.pierce, shot:bc.shot});
+        burst(ih.point, 0xffd27a, 12);
+        burst(ih.point, 0xff5a2a, 8);
+        sfxPierceThrough(bc.nextHit+1);
+        navigator.vibrate?.(10);
+        bc.freezeT=0.05;
+        break;
+      }
+      if(bc.freezeT<=0 && p>=1) enterBulletCamImpact(bc);
     } else if(bc.phase==='impact'){
       const t=bc.phaseT, C=bc.orbitCenter;
       const hitstop=CINE_HITSTOP;
@@ -1809,7 +1973,11 @@
     const bc=bulletCam; if(!bc||!bc.active) return;
     if(!bc.impactApplied){
       bc.impactApplied=true;
-      applyHit(bc.hit, bc.vel, {fromBulletCam:true});
+      while(bc.nextHit < bc.hits.length-1){
+        applyHit(bc.hits[bc.nextHit], bc.vel, {fromBulletCam:true, pierce:bc.pierce, shot:bc.shot});
+        bc.nextHit++;
+      }
+      applyHit(bc.hit, bc.vel, {fromBulletCam:true, pierce:bc.pierce, shot:bc.shot});
     }
     if(!bc.returnPlayed){ bc.returnPlayed=true; sfxBoltCycle(); sfxShellTink(); }
     endBulletCam(true);
@@ -1827,36 +1995,48 @@
     dir.normalize();
     const origin=camera.position.clone();
     const vel=dir.clone().multiplyScalar(speed);
+    // Delici 7.62: atis aninda sarj tuketilir; isabetler tekrar sarj edebilir.
+    const wasPierce=pierceReady;
+    if(wasPierce){ pierceReady=false; updatePierceBadge(); }
+    const shot={pierce:wasPierce, hitCount:0, awarded:0};
     // Akilli tetikleme: gercek mermi hareket etmeden once sonucu ongör.
-    const pred=simulateShot(origin,vel);
-    // Bullet-Cam yalnizca: HEADSHOT, son zombi, altin zombi, zombi ucuran varil.
+    const pred=simulateShot(origin,vel,wasPierce);
+    const allHits=(wasPierce && pred.hits && pred.hits.length)?pred.hits:(pred.hit?[pred.hit]:[]);
+    // Bullet-Cam: HEADSHOT, son zombi, altin zombi, zombi ucuran varil, COLLATERAL (delici >=2 hedef).
     // Sivil vurusu ve Chubby'nin ilk govde vurusu Bullet-Cam acmaz.
     let trigger=null;
-    if(pred.hit){
-      const ht=pred.hit.target, hu=ht.userData||{};
+    if(wasPierce && allHits.length){
+      const nZ=allHits.filter(h=>h.target.userData && h.target.userData.type==='enemy').length;
+      const nB=allHits.filter(h=>h.target.userData && h.target.userData.explodes).length;
+      if(nZ>=2 || (nZ>=1 && nB>=1)) trigger='collateral';
+    }
+    if(!trigger && allHits.length){
+      const lastHit=allHits[allHits.length-1];
+      const ht=lastHit.target, hu=ht.userData||{};
       const isEnemy=hu.type==='enemy';
       const isBarrel=!!hu.explodes;
       if(isEnemy){
-        if(pred.hit.part==='HEAD') trigger='headshot';
+        if(lastHit.part==='HEAD') trigger='headshot';
         else if((hu.hp||1)>1) trigger=null;
         else if(hu.gold) trigger='gold';
         else if(aliveZombieCount(ht)===0) trigger='last_enemy';
-      } else if(isBarrel && barrelKillCount(pred.hit.point, ht)>0){
+      } else if(isBarrel && barrelKillCount(lastHit.point, ht)>0){
         trigger='barrel';
       }
     }
     if(!trigger){
       const trailGeom=new THREE.BufferGeometry();
-      const trailMat=new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:0.85});
+      const trailMat=new THREE.LineBasicMaterial({color:wasPierce?0xff9a3c:0xffe066,transparent:true,opacity:wasPierce?0.95:0.85});
       const trail=new THREE.Line(trailGeom,trailMat);
       scene.add(trail);
-      const mesh=new THREE.Mesh(new THREE.SphereGeometry(0.06,6,6),new THREE.MeshBasicMaterial({color:0xffe066}));
+      const mesh=new THREE.Mesh(new THREE.SphereGeometry(wasPierce?0.085:0.06,6,6),new THREE.MeshBasicMaterial({color:wasPierce?0xffd27a:0xffe066}));
       mesh.position.copy(origin);
       scene.add(mesh);
-      const bullet={pos:origin.clone(),prevPos:origin.clone(),vel:vel,mesh:mesh,trail:trail,trailPoints:[origin.clone()],alive:true,time:0,focused:focused};
+      const bullet={pos:origin.clone(),prevPos:origin.clone(),vel:vel,mesh:mesh,trail:trail,trailPoints:[origin.clone()],alive:true,time:0,focused:focused, pierce:wasPierce, pierceHits:[], pierceSkip:new Set(), shot:shot};
       bullets.push(bullet);
     }
-    sfxShot();
+    if(wasPierce) sfxPierceShot(); else sfxShot();
+    if(flashMat) flashMat.color.setHex(wasPierce?0xffb347:0xffdd66);
     navigator.vibrate?.(18);
     camPunch=0.12;
     recoil=1;
@@ -1870,7 +2050,7 @@
       muzzleFlash.visible=true;
       muzzleFlashTime=0.07;
     }
-    if(trigger) startBulletCam(trigger, pred, vel, origin);
+    if(trigger) startBulletCam(trigger, pred, vel, origin, shot);
     aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
     scopeEl.classList.remove('on');
     bulletsLeft=Math.max(0,bulletsLeft-1);
@@ -2042,11 +2222,16 @@
     }
     return { t:tmin, point:p0.clone().addScaledVector(dir,tmin) };
   }
-  function checkHit(b){
+  function checkHit(b, opts){
+    const skip=(opts && opts.skip) || null;
+    const skipCiv=!!(opts && opts.skipCiv);
     let best=null;
     for(const t of targets){
-      if(t.userData.hit) continue;
-      const isEnemy=t.userData.type==='enemy';
+      const tu=t.userData||{};
+      if(tu.hit || tu.dead) continue;
+      if(skipCiv && tu.type==='civilian') continue;
+      if(skip && skip.has(t)) continue;
+      const isEnemy=tu.type==='enemy';
       t.updateMatrixWorld(true);
       const u=t.userData||{};
       // Hareketli hedef: ayni karede hedef kaydiysa onceki konumu da test et (kenar iskasini azaltir).
@@ -2096,8 +2281,12 @@
       loseChapter('Sivili vurdun!');
       return;
     }
+    const pierce=!!(opts && opts.pierce);
+    const pierceShot=(opts && opts.shot) || null;
     const isHeadshot=isEnemy && hit.part==='HEAD';
-    const isTankArmor=isEnemy && !isHeadshot && (u.hp||1)>1;
+    const pierceTank=isEnemy && pierce && !isHeadshot && (u.hp||1)>1;
+    // Delici mermi Chubby zirhini deler: govdeden tek atista indirir.
+    const isTankArmor=isEnemy && !isHeadshot && (u.hp||1)>1 && !pierce;
     if(isTankArmor){
       // Tank (Chubby) ilk govde vurusu: olmez; HitReact + kisa duraklama + kirmizi flas + HP gostergesi.
       u.hp=Math.max(1,(u.hp||2)-1);
@@ -2120,6 +2309,11 @@
       hits++; combo++; if(combo>bestCombo) bestCombo=combo;
       comboMult=Math.min(3.0,1+combo*0.1);
       score+=Math.round((u.value||200)*0.15);
+      registerZombieHit(false);
+      if(pierce && pierceShot){
+        pierceShot.hitCount=(pierceShot.hitCount||0)+1;
+        if(pierceShot.hitCount>=2){ applyCollateralReward(pierceShot.hitCount, center, pierceShot); sfxPierceThrough(pierceShot.hitCount); }
+      }
       updateHUD();
       return;
     }
@@ -2145,6 +2339,10 @@
         showPopup('+1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#7cff8a');
         sfxHeadshotImpact();
         console.log('AMMO BONUS: headshot +1 ->', bulletsLeft);
+      } else if(pierceTank){
+        showPopup('DELİCİ!', center, '#ffb020');
+        sfxPierceThrough(2);
+        console.log('SHOT result: PIERCE TANK, '+tName+', hp='+(u.maxHp||2)+'->0 (zirh delindi)');
       } else {
         if(u.gold) showPopup('ALTIN ZOMBİ! +'+gained, center, '#ffd700');
         else showPopup('+'+gained, center, '#ff5a66');
@@ -2164,6 +2362,12 @@
     combo++; if(combo>bestCombo) bestCombo=combo;
     comboMult=Math.min(3.0,1+combo*0.1);
     if(combo>=2) showPopup('KOMBO x'+comboMult.toFixed(1), center.clone().add(new THREE.Vector3(0,0.95,0)), '#ffd700');
+    if(isEnemy) registerZombieHit(isHeadshot);
+    // Collateral: delici merminin 2. (ve 3.) hedefi vuruldu.
+    if(pierce && pierceShot){
+      pierceShot.hitCount=(pierceShot.hitCount||0)+1;
+      if(pierceShot.hitCount>=2){ sfxPierceThrough(pierceShot.hitCount); applyCollateralReward(pierceShot.hitCount, center, pierceShot); }
+    }
     confetti(center, 18);
     hitmarkerEl.classList.add('show');
     setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
@@ -2194,20 +2398,43 @@
       b.trail.geometry.setAttribute('position',new THREE.BufferAttribute(arr,3));
       b.trail.geometry.computeBoundingSphere();
 
-      const hit=checkHit(b);
+      let hit;
+      if(b.pierce){
+        const opts={skip:b.pierceSkip, skipCiv:b.pierceHits.length>0};
+        hit=checkHit(b, opts);
+        if(hit && hit.target.userData && hit.target.userData.type==='civilian' && b.pierceHits.length>0){
+          // Delici mermi ilk zombiden sonra arkadaki sivili vurmaz: gormezden gel, devam et.
+          b.pierceSkip.add(hit.target);
+          hit=checkHit(b, opts);
+        }
+      } else {
+        hit=checkHit(b);
+      }
       if(hit){
-        applyHit(hit, b.vel, null);
+        applyHit(hit, b.vel, b.pierce ? {pierce:true, shot:b.shot} : null);
+        const hu=hit.target.userData||{};
+        if(b.pierce){
+          b.pierceHits.push(hit);
+          b.pierceSkip.add(hit.target);
+          const stop=hu.type==='civilian' || !!hu.explodes || b.pierceHits.length>=3;
+          if(!stop) continue; // mermi delip gecmeye devam eder
+        }
         scene.remove(b.mesh); scene.remove(b.trail);
         b.alive=false; bullets.splice(i,1);
         continue;
       }
       if(b.pos.y<=0.05 || b.time>4 || b.pos.length()>500){
-        misses++;
-        console.log('SHOT result: MISS, -, hitY='+Math.max(0,b.pos.y).toFixed(2));
-        combo=0; comboMult=1;
-        sfxMiss();
-        // small dust
-        burst(new THREE.Vector3(b.pos.x,0.1,b.pos.z), 0x888888, 6);
+        const pierceHadHits=!!(b.pierce && b.pierceHits.length>0);
+        if(!pierceHadHits){
+          misses++;
+          console.log('SHOT result: MISS, -, hitY='+Math.max(0,b.pos.y).toFixed(2));
+          combo=0; comboMult=1;
+          if(b.pierce){ pierceReady=false; }
+          comboCount=0;
+          sfxMiss();
+          // small dust
+          burst(new THREE.Vector3(b.pos.x,0.1,b.pos.z), 0x888888, 6);
+        }
         scene.remove(b.mesh); scene.remove(b.trail);
         b.alive=false; bullets.splice(i,1);
         updateHUD();
@@ -2734,6 +2961,75 @@
     // Mesafe gostergesi kaldirildi (HUD sadelesti).
   }
 
+  // Delici hazirken nisan hattindaki canli zombileri say (basit sifirlama + segment).
+  const _aimOrigin=new THREE.Vector3(), _aimDirV=new THREE.Vector3(), _aimEnd=new THREE.Vector3();
+  function countAlignedTargets(){
+    if(!aimActive || !pierceReady) return 0;
+    camera.updateMatrixWorld(true);
+    camera.getWorldDirection(_aimDirV);
+    const speed=260, tZero=ZERO_DIST/speed;
+    _aimDirV.y += 0.5*GRAVITY*tZero/speed;
+    _aimDirV.normalize();
+    _aimOrigin.copy(camera.position);
+    _aimEnd.copy(_aimOrigin).addScaledVector(_aimDirV, 90);
+    const list=[];
+    let civT=Infinity;
+    for(const t of targets){
+      const u=t.userData||{};
+      if(u.hit || u.dead) continue;
+      if(u.type==='civilian'){
+        const r=segmentBoxHit(_aimOrigin,_aimEnd,worldBodyBox(t,0));
+        if(r && r.t<civT) civT=r.t;
+        continue;
+      }
+      if(u.type!=='enemy') continue;
+      t.updateMatrixWorld(true);
+      let res=segmentBoxHit(_aimOrigin,_aimEnd,worldBodyBox(t,0));
+      const hs=targetHeadSphere(t);
+      if(hs){ const hr=segmentSphereHit(_aimOrigin,_aimEnd,hs.center,hs.radius); if(hr && (!res || hr.t<res.t)) res=hr; }
+      if(res) list.push({t:res.t});
+    }
+    list.sort((a,b)=>a.t-b.t);
+    if(list.length && civT<list[0].t) return 0; // sivil ilk temasta -> delici guvenli degil
+    return Math.min(3, list.length);
+  }
+  function updateAimAssist(){
+    const camOn=!!(bulletCam && bulletCam.active);
+    aimAlignCount=(aimActive && pierceReady && !camOn && window._mode==='playing') ? countAlignedTargets() : 0;
+    if(alignHintEl){
+      if(aimAlignCount>=2){
+        const txt='x'+aimAlignCount+' HİZALI';
+        if(alignHintEl.textContent!==txt) alignHintEl.textContent=txt;
+        alignHintEl.classList.remove('hidden');
+      } else alignHintEl.classList.add('hidden');
+    }
+    if(crosshairEl){ if(aimAlignCount>=2) crosshairEl.classList.add('pierce'); else crosshairEl.classList.remove('pierce'); }
+  }
+  // Delici hazirken namlu ucunda altin/turuncu kor parlamasi.
+  function updatePierceMuzzleGlow(){
+    if(!playerChar || !playerChar.userData || !playerChar.userData.muzzle){ if(muzzleGlow) muzzleGlow.visible=false; return; }
+    const mz=playerChar.userData.muzzle;
+    if(!muzzleGlow){
+      const c=document.createElement('canvas'); c.width=64; c.height=64;
+      const g=c.getContext('2d');
+      const gr=g.createRadialGradient(32,32,0,32,32,32);
+      gr.addColorStop(0,'rgba(255,240,190,1)'); gr.addColorStop(0.35,'rgba(255,178,60,0.85)'); gr.addColorStop(1,'rgba(255,120,20,0)');
+      g.fillStyle=gr; g.fillRect(0,0,64,64);
+      const tex=new THREE.CanvasTexture(c);
+      muzzleGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.9}));
+      muzzleGlow.scale.set(0.26,0.26,1);
+      mz.add(muzzleGlow);
+    }
+    const on=pierceReady && window._mode==='playing' && !(bulletCam && bulletCam.active);
+    muzzleGlow.visible=on;
+    if(on){
+      const tt=performance.now()/1000;
+      const s=0.24+0.07*Math.sin(tt*9);
+      muzzleGlow.scale.set(s,s,1);
+      muzzleGlow.material.opacity=0.75+0.2*Math.sin(tt*9+1.2);
+    }
+  }
+
   function loop(){
     requestAnimationFrame(loop);
     const now=performance.now()/1000;
@@ -2760,6 +3056,7 @@
       updateParticles(sdt);
       camPunch*=Math.pow(0.001,dt);
       if(!camStill){ updateCamera(); }
+      updateAimAssist();
       updateHUD();
       // Bolum sonu kontrolu: once Bullet-Cam ve havadaki mermi bitsin.
       const camNow=!!(bulletCam && bulletCam.active);
@@ -2782,7 +3079,9 @@
       updateRagdoll(dt);
       updateGibs(dt);
       updateParticles(dt);
+      updateAimAssist();
     }
+    updatePierceMuzzleGlow();
     if(playerChar){
       playerChar.visible = !aimActive && !(bulletCam && bulletCam.active);
       const pu=playerChar.userData;
@@ -2819,9 +3118,10 @@
     assets: function(){ return { ready:assetsReady, done:loadDone, total:LOAD_TOTAL, templates:Object.keys(gltfTemplates).length, envLoaded:envLoadedCount, envTotal:envTotal, envSettled:envSettled, envFailed:envFailed, colliders:propColliders.length }; },
     colliders: function(){ return propColliders; },
     playerChar: function(){ return playerChar; },
-    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, zombies:aliveZombieCount(), zombieTotal:zombieTotal, wind:wind.speed, stars:currentStars }; },
+    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, zombies:aliveZombieCount(), zombieTotal:zombieTotal, wind:wind.speed, stars:currentStars, pierceReady:pierceReady, comboCount:comboCount, align:aimAlignCount, alignText:(alignHintEl && !alignHintEl.classList.contains('hidden'))?alignHintEl.textContent:'', crosshairGold:!!(crosshairEl && crosshairEl.classList.contains('pierce')) }; },
     startChapter: function(n){ startChapter(n); },
-    plan: function(n){ return chapterPlan(n); }
+    plan: function(n){ return chapterPlan(n); },
+    pairs: function(){ return chapterPairs.map(function(p){ return JSON.parse(JSON.stringify(p)); }); }
   };
 })();
 </script>
