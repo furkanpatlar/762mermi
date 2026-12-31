@@ -95,7 +95,51 @@
   #pierceBadge { position:absolute; top:calc(68px + var(--sat)); left:50%; transform:translateX(-50%); padding:3px 12px; background:rgba(15,15,18,0.62); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:11px; font-weight:800; letter-spacing:1.4px; color:rgba(255,255,255,0.72); white-space:nowrap; pointer-events:none; backdrop-filter:blur(2px); }
   #missionBadge { position:absolute; top:calc(92px + var(--sat)); left:50%; transform:translateX(-50%); padding:2px 10px; background:rgba(12,16,22,0.55); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:rgba(235,235,240,0.82); white-space:nowrap; pointer-events:none; }
   #missionBadge.done { color:#7cff8a; border-color:rgba(124,255,138,0.55); background:rgba(10,36,18,0.72); }
-  @media (max-width: 640px) { #missionBadge { top:calc(78px + var(--sat)); font-size:9px; padding:1px 8px; } }
+  #upgradeBadges { position:absolute; top:calc(114px + var(--sat)); left:50%; transform:translateX(-50%); display:flex; gap:5px; pointer-events:none; flex-wrap:nowrap; }
+  .upgPill { background:rgba(16,18,26,0.72); border:1px solid rgba(212,175,55,0.55); border-radius:999px; padding:1px 7px; font-size:10px; font-weight:800; color:#ffe6a0; white-space:nowrap; }
+  #escortBar, #bossBar { position:absolute; left:50%; transform:translateX(-50%); width:min(280px,72vw); pointer-events:none; text-align:center; }
+  #escortBar { top:calc(136px + var(--sat)); }
+  #bossBar { top:calc(136px + var(--sat)); }
+  .barLabel { font-size:10px; font-weight:900; letter-spacing:1.2px; color:#fff; text-shadow:0 1px 4px #000; margin-bottom:2px; }
+  .barTrack { height:9px; background:rgba(10,10,14,0.78); border:1px solid rgba(255,255,255,0.22); border-radius:999px; overflow:hidden; }
+  .barFill { height:100%; width:0%; transition:width .16s ease-out; }
+  #escortFill { background:linear-gradient(90deg,#16c98d,#7cff8a); }
+  #bossFill { background:linear-gradient(90deg,#b91c1c,#ff5a66); width:100%; }
+  #lightningFlash { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; background:rgba(210,230,255,0.42); transition:opacity .08s; }
+  #upgradeScreen { position:fixed; inset:0; z-index:12; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(6,8,14,0.94); text-align:center; overflow-y:auto;
+    padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal)); }
+  #upgradeScreen h2 { color:var(--gold); font-size:clamp(20px,5vw,32px); margin:0 0 4px; letter-spacing:1.2px; }
+  #upgradeScreen .upgSub { color:#c9cbd6; font-size:clamp(11px,2.8vw,14px); margin:0 0 14px; }
+  .upgGrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; width:min(760px, 94vw); }
+  .upgCard { background:linear-gradient(180deg,#1c202c 0%,#12141c 100%); border:2px solid #394052; border-radius:12px; padding:14px 12px; min-height:132px; color:#f2f2f2; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; touch-action:manipulation; transition:transform .12s, border-color .15s, background .15s; }
+  .upgCard:hover { border-color:var(--gold); background:linear-gradient(180deg,#262b3b 0%,#181b25 100%); transform:translateY(-2px); }
+  .upgCard:active { transform:scale(0.97); }
+  .upgCard .ucIcon { font-size:28px; line-height:1; }
+  .upgCard .ucTitle { font-size:15px; font-weight:800; color:#ffe6a0; }
+  .upgCard .ucLvl { font-size:10px; font-weight:800; letter-spacing:1px; color:#7cff8a; text-transform:uppercase; }
+  .upgCard .ucDesc { font-size:12px; color:#d2d6e0; line-height:1.3; }
+  @media (max-width: 640px) {
+    #missionBadge { top:calc(78px + var(--sat)); font-size:9px; padding:1px 8px; }
+    #upgradeBadges { top:calc(96px + var(--sat)); gap:4px; }
+    .upgPill { font-size:9px; padding:1px 5px; }
+    #escortBar, #bossBar { top:calc(114px + var(--sat)); width:min(240px,68vw); }
+    .barTrack { height:7px; }
+    .upgGrid { grid-template-columns:1fr; gap:8px; width:min(360px,92vw); }
+    .upgCard { min-height:70px; padding:10px 14px; flex-direction:row; justify-content:flex-start; text-align:left; gap:12px; }
+    .upgCard .ucIcon { font-size:24px; flex:0 0 32px; text-align:center; }
+    .upgCard .ucBody { display:flex; flex-direction:column; gap:2px; }
+    .upgCard .ucTitle { font-size:14px; }
+    .upgCard .ucDesc { font-size:11px; }
+  }
+  @media (max-height: 480px) {
+    #upgradeScreen { justify-content:flex-start; padding-top:calc(8px + var(--sat)); }
+    #upgradeScreen h2 { font-size:20px; margin-bottom:2px; }
+    #upgradeScreen .upgSub { margin-bottom:8px; }
+    .upgGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:min(760px,96vw); }
+    .upgCard { min-height:92px; padding:8px; gap:4px; }
+    .upgCard .ucIcon { font-size:22px; }
+    .upgCard .ucDesc { font-size:10px; }
+  }
   #pierceBadge .pbLabel { color:rgba(255,255,255,0.5); font-weight:700; }
   #pierceBadge .pbDots { color:#ffd27a; letter-spacing:2px; }
   #pierceBadge.ready { color:#1a1206; background:linear-gradient(180deg,#ffd76a,#ffab24); border-color:#ffe7a3; box-shadow:0 0 12px rgba(255,170,36,0.65); animation:piercePulse 0.9s ease-in-out infinite; }
@@ -162,6 +206,9 @@
   </div>
   <div id="pierceBadge"><span class="pbLabel">KOMBO</span> <span class="pbDots">○○</span></div>
   <div id="missionBadge" class="hidden"></div>
+  <div id="upgradeBadges" class="hidden"></div>
+  <div id="escortBar" class="hidden"><div class="barLabel">TAHLİYE İLERLEMESİ</div><div class="barTrack"><div class="barFill" id="escortFill"></div></div></div>
+  <div id="bossBar" class="hidden"><div class="barLabel" id="bossBarLabel">DEV CHUBBY · 5/5</div><div class="barTrack"><div class="barFill" id="bossFill"></div></div></div>
   <div class="hudCenter">
     <div id="focusRing"><svg id="focusSvg" viewBox="0 0 90 90"><circle class="bg" cx="45" cy="45" r="40"></circle><circle class="fg" id="focusFg" cx="45" cy="45" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle></svg></div>
   </div>
@@ -174,8 +221,14 @@
 <div id="cineBarBottom"></div>
 <div id="cineSkip">DOKUN = GEÇ</div>
 <div id="hitmarker"></div>
+<div id="lightningFlash"></div>
 <div id="chapterBanner"></div>
 <div id="redFlash"></div>
+<div id="upgradeScreen" class="hidden">
+  <h2>YÜKSELTME SEÇ</h2>
+  <p class="upgSub">Bir güçlendirme kartı seç ve sonraki bölüme geç.</p>
+  <div class="upgGrid" id="upgradeGrid"></div>
+</div>
 <div id="endScreen" class="hidden">
   <div class="stars hidden" id="stars">★★★</div>
   <h2 id="endTitle">BÖLÜM 1 TEMİZLENDİ!</h2>
@@ -188,7 +241,7 @@
   </div>
   <div class="record hidden" id="newRecord">YENİ REKOR!</div>
   <div class="endBtns">
-    <button class="menuBtn primary" id="btnNext">SONRAKİ BÖLÜM</button>
+    <button class="menuBtn primary" id="btnNext">YÜKSELTME SEÇ</button>
     <button class="menuBtn primary hidden" id="btnRetry">TEKRAR DENE</button>
     <button class="menuBtn hidden" id="btnRestart">BAŞTAN BAŞLA</button>
     <button class="menuBtn" id="btnMenu">MENÜ</button>
@@ -218,6 +271,12 @@
   function sfxChapterClear(){ ensureAudio(); playTone(660,0.12,0.3,'triangle'); setTimeout(()=>{ ensureAudio(); playTone(880,0.12,0.3,'triangle'); },110); setTimeout(()=>{ ensureAudio(); playTone(1320,0.2,0.35,'sine'); },220); }
   // Kaybetme: kisa yumuşak bit-bit iniş tonu.
   function sfxChapterFail(){ ensureAudio(); playTone(330,0.12,0.28,'sine',220); setTimeout(()=>{ ensureAudio(); playTone(220,0.18,0.24,'sine',140); },130); }
+  // Yükseltme kartı seçildi: kısa parlak arpej.
+  function sfxUpgrade(){ ensureAudio(); playTone(740,0.09,0.28,'triangle',1100); setTimeout(()=>{ ensureAudio(); playTone(1110,0.11,0.3,'triangle',1480); },80); setTimeout(()=>{ ensureAudio(); playTone(1480,0.16,0.28,'sine',1760); },160); }
+  // Sivil kalkanı geri itme sesi.
+  function sfxShieldBounce(){ ensureAudio(); playTone(420,0.12,0.35,'sine',960); playNoise(0.08,1800,0.22,'bandpass'); }
+  // Boss ölümü: derin patlama + parlak zafer akoru.
+  function sfxBossKill(){ ensureAudio(); sfxBigExplosion(); setTimeout(()=>{ ensureAudio(); sfxChapterClear(); },180); }
   function sfxExplode(){ ensureAudio(); playNoise(0.4,300,0.7,'lowpass'); playTone(60,0.4,0.6,'sawtooth',20); }
   // Headshot: keskin cit + parlak ding zili.
   function sfxHeadshotImpact(){ ensureAudio(); playTone(3200,0.03,0.4,'square',1600); playNoise(0.04,5600,0.5,'highpass'); playTone(2200,0.18,0.32,'sine',3300); playTone(880,0.22,0.2,'triangle',1320); }
@@ -301,7 +360,78 @@
   let BASE_PITCH=Math.atan2(1.0-(ROOF_Y+2.2), 26.85);
   let BASE_YAW=0;
   let currentTheme='sunset', currentLayout='standard', currentRoofAngle='center';
+  let currentModeType='classic', currentLightning=false, lightningTimer=6, lightningFlashT=0;
+  let escortCiv=null, escortStartX=-10.0, escortGoalX=9.2, escortEvacuated=false;
+  let bossEntity=null, shotCounter=0, shieldsLeft=0, winBannerSuffix='';
   let currentMission=null, missionDone=false, barrelKillsChapter=0, pierceX2Done=false, goldKilledChapter=false;
+  const UPGRADE_DEFS=[
+    { id:'explosive',   icon:'💥', name:'Patlayıcı Uç',   desc1:'Her 3. atışta 3.2m mini patlama (sivil güvenli)', desc2:'Her 2. atışta 3.2m mini patlama (sivil güvenli)' },
+    { id:'fast_pierce', icon:'⚡', name:'Hızlı Delici',   desc1:'Delici 1 vuruşta dolar, 4 zombi deler', desc2:'5 zombi deler + x1.25 delici puanı' },
+    { id:'scope_slow',  icon:'⏱',  name:'Ağır Dürbün',    desc1:'Nişan alırken zombiler %40 yavaşlar', desc2:'Nişan alırken zombiler %55 yavaşlar' },
+    { id:'shield',      icon:'🛡', name:'Sivil Kalkanı',  desc1:'Bölümde 1 kez zombi yakalamasını savurur', desc2:'Bölümde 2 kez zombi yakalamasını savurur' },
+    { id:'mag',         icon:'🎯', name:'Geniş Şarjör',   desc1:'Her bölüme +2 ekstra mermiyle başla', desc2:'Her bölüme +4 ekstra mermiyle başla' },
+    { id:'gold',        icon:'👑', name:'Altın Avcısı',   desc1:'Headshot/Delici +%50 puan, rüzgar -%35', desc2:'Headshot/Delici +%100 puan, rüzgar -%60' }
+  ];
+  let upgrades={};
+  function upgLvl(id){ return upgrades[id]||0; }
+  function loadUpgrades(){
+    try{
+      const raw=storeGet('762mermi_upgrades');
+      upgrades=raw?JSON.parse(raw):{};
+      if(!upgrades || typeof upgrades!=='object') upgrades={};
+    }catch(e){ upgrades={}; }
+    const dbg=(typeof location!=='undefined' && /[?&]debugUpgrades=([^&]+)/.exec(location.search||''));
+    if(dbg){
+      upgrades={};
+      decodeURIComponent(dbg[1]).split(',').forEach(part=>{
+        const [k,v]=part.trim().split(':');
+        if(k && UPGRADE_DEFS.some(d=>d.id===k)) upgrades[k]=Math.max(1,Math.min(2,parseInt(v||'1',10)||1));
+      });
+    }
+  }
+  function saveUpgrades(){ try{ storeSet('762mermi_upgrades', JSON.stringify(upgrades)); }catch(e){} }
+  function resetUpgrades(){ upgrades={}; saveUpgrades(); renderUpgradeBadges(); }
+  function renderUpgradeBadges(){
+    if(!upgradeBadgesEl) return;
+    const keys=Object.keys(upgrades).filter(k=>upgrades[k]>0);
+    if(!keys.length || window._mode!=='playing'){ upgradeBadgesEl.classList.add('hidden'); upgradeBadgesEl.innerHTML=''; return; }
+    upgradeBadgesEl.classList.remove('hidden');
+    upgradeBadgesEl.innerHTML=keys.slice(0,6).map(k=>{
+      const def=UPGRADE_DEFS.find(d=>d.id===k); if(!def) return '';
+      return '<span class="upgPill">'+def.icon+(upgrades[k]>1?'2':'')+'</span>';
+    }).join('');
+  }
+  function pickUpgradeChoices(){
+    const unowned=UPGRADE_DEFS.filter(d=>upgLvl(d.id)===0);
+    const upgradable=UPGRADE_DEFS.filter(d=>upgLvl(d.id)===1);
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+    const pool=shuffle(unowned.slice()).concat(shuffle(upgradable.slice()));
+    return pool.slice(0,3);
+  }
+  function openUpgradeScreen(){
+    const choices=pickUpgradeChoices();
+    if(!choices.length || !upgradeScreenEl || !upgradeGridEl){ startChapter(chapter+1); return; }
+    upgradeGridEl.innerHTML='';
+    choices.forEach(def=>{
+      const nextLv=upgLvl(def.id)+1;
+      const btn=document.createElement('button');
+      btn.className='upgCard';
+      btn.type='button';
+      btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+def.name+'</div><div class="ucLvl">Sv.'+nextLv+(nextLv===2?' · YÜKSELTME':' · YENİ')+'</div><div class="ucDesc">'+(nextLv>=2?def.desc2:def.desc1)+'</div></div>';
+      btn.addEventListener('click',()=>{
+        ensureAudio(); sfxUpgrade();
+        upgrades[def.id]=Math.min(2, nextLv);
+        saveUpgrades();
+        upgradeScreenEl.classList.add('hidden');
+        console.log('UPGRADE PICKED:', def.id, 'lv='+upgrades[def.id]);
+        startChapter(chapter+1);
+      });
+      upgradeGridEl.appendChild(btn);
+    });
+    endEl.classList.add('hidden');
+    upgradeScreenEl.classList.remove('hidden');
+  }
+  loadUpgrades();
   const ROOF_ANGLES={
     center:{ pos:[0, ROOF_Y+2.2, 2.85], look:[0, 1.0, -24.0], label:'Orta Çatı' },
     left:{   pos:[-8.5, ROOF_Y+2.2, 0.5], look:[0, 1.0, -24.0], label:'Sol Çapraz Çatı' },
@@ -504,6 +634,15 @@
   const missionBadgeEl=document.getElementById('missionBadge');
   const endAmmoEl=document.getElementById('endAmmo');
   const endAmmoRowEl=document.getElementById('endAmmoRow');
+  const upgradeScreenEl=document.getElementById('upgradeScreen');
+  const upgradeGridEl=document.getElementById('upgradeGrid');
+  const upgradeBadgesEl=document.getElementById('upgradeBadges');
+  const escortBarEl=document.getElementById('escortBar');
+  const escortFillEl=document.getElementById('escortFill');
+  const bossBarEl=document.getElementById('bossBar');
+  const bossBarLabelEl=document.getElementById('bossBarLabel');
+  const bossFillEl=document.getElementById('bossFill');
+  const lightningFlashEl=document.getElementById('lightningFlash');
   const starsEl=document.getElementById('stars');
   const newRecordEl=document.getElementById('newRecord');
   const btnPlayEl=document.getElementById('btnPlay');
@@ -514,6 +653,24 @@
 
   function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function getWindAccel(){
+    const gLv=upgLvl('gold');
+    const windMult=(gLv>=2)?0.40:((gLv===1)?0.65:1.0);
+    return wind.speed*0.4*windMult;
+  }
+  function getMaxPierceHits(){
+    const fp=upgLvl('fast_pierce');
+    return (fp>=2)?5:((fp===1)?4:3);
+  }
+  function getScoreBonusMult(){
+    const gLv=upgLvl('gold');
+    return (gLv>=2)?2.0:((gLv===1)?1.5:1.0);
+  }
+  function getScopeSlowMult(){
+    if(!aimActive) return 1.0;
+    const sl=upgLvl('scope_slow');
+    return (sl>=2)?0.45:((sl===1)?0.60:1.0);
+  }
   function refreshBests(){
     const bc=parseInt(storeGet('762mermi_best_chapter')||'0',10)||0;
     const bs=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
@@ -1014,17 +1171,33 @@
       ['cone2',-5.3,0,-27.0,0], ['cone2',5.3,0,-27.0,0.3]
     ],
     explosive:[
-      // Patlama Hatti: yanlarda bariyer ve arac koridoru, merkezde genis patlama alani.
-      ['containerGreen',-10.2,0,-28.0,0.2],
-      ['containerRed',10.4,0,-26.5,-0.18],
-      ['truck',-9.2,0,-38.0,0.3],
-      ['sports',9.5,0,-37.5,-0.3],
-      ['pickup',-9.0,0,-14.0,Math.PI-0.25],
-      ['barrier2',-6.6,0,-20.0,0.25], ['barrier2',6.6,0,-20.0,-0.25],
-      ['plasticBarrier',-6.2,0,-29.0,0.15], ['plasticBarrier',6.2,0,-29.0,-0.15],
-      ['cone1',-5.6,0,-22.0,0], ['cone1',5.6,0,-22.0,0.5],
-      ['cone2',-5.6,0,-31.0,0], ['cone2',5.6,0,-31.0,0.5],
+      // Patlama Hatti: yanlarda bariyer ve arac koridoru, merkezde 2 ayri patlama kumesi.
+      ['containerGreen',-11.2,0,-26.0,0.2],
+      ['containerRed',11.4,0,-29.5,-0.18],
+      ['truck',-9.8,0,-39.0,0.3],
+      ['sports',10.2,0,-38.5,-0.3],
+      ['pickup',-9.5,0,-14.0,Math.PI-0.25],
+      ['barrier2',-7.4,0,-20.0,0.25], ['barrier2',7.4,0,-20.0,-0.25],
+      ['cone1',-6.4,0,-22.0,0], ['cone1',6.4,0,-22.0,0.5],
       ['barrier1',-2.8,0,-40.8,0.12], ['barrier1',2.8,0,-40.8,-0.12]
+    ],
+    escort:[
+      // Eskort / Kacis: sagda tahliye araci (11.8, -15.5) ve sol-sag acik kacis yolu.
+      ['pickup',11.8,0,-15.5,0.0],
+      ['containerGreen',-13.2,0,-33.0,0.15],
+      ['containerRed',12.8,0,-31.5,-0.12],
+      ['truck',-9.8,0,-41.0,0.2],
+      ['barrier1',-5.2,0,-28.5,0.1], ['barrier1',5.2,0,-28.5,-0.1],
+      ['cone1',-9.2,0,-13.0,0], ['cone2',8.2,0,-13.0,0]
+    ],
+    crossroad:[
+      // Kavsak Baskini: Street_4Way sol ve sag kollari tamamen acik (iki cephe).
+      ['containerGreen',-10.5,0,-37.0,0.15],
+      ['containerRed',10.8,0,-37.0,-0.15],
+      ['truck',-9.5,0,-44.0,0.18],
+      ['sports',10.0,0,-43.5,-0.2],
+      ['barrier2',-4.0,0,-34.5,0.2], ['barrier2',4.0,0,-34.5,-0.2],
+      ['cone1',-6.0,0,-12.5,0], ['cone1',6.0,0,-12.5,0]
     ],
     open:[
       // Hizli Baskin: acik kavsak, hizli kosan zombiler ve yatay altin zombi icin genis gorus.
@@ -1040,6 +1213,17 @@
   };
   const dynamicEnvGroup=new THREE.Group();
   scene.add(dynamicEnvGroup);
+  // Escort tahliye noktasi: yesil isildayan nabizli halka + dikey beacon.
+  const evacBeacon=new THREE.Group();
+  const evacRingMat=new THREE.MeshBasicMaterial({color:0x22ff99,transparent:true,opacity:0.85,side:THREE.DoubleSide,depthWrite:false});
+  const evacRing=new THREE.Mesh(new THREE.RingGeometry(1.05,1.45,32),evacRingMat);
+  evacRing.rotation.x=-Math.PI/2; evacRing.position.y=0.05; evacBeacon.add(evacRing);
+  const evacPillarMat=new THREE.MeshBasicMaterial({color:0x22ff99,transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const evacPillar=new THREE.Mesh(new THREE.CylinderGeometry(0.95,1.25,5.5,20,1,true),evacPillarMat);
+  evacPillar.position.y=2.75; evacBeacon.add(evacPillar);
+  evacBeacon.position.set(10.0,0,-15.5);
+  evacBeacon.visible=false;
+  scene.add(evacBeacon);
   const nightGlows=[];
   function makeLampGlowTex(){
     const c=document.createElement('canvas'); c.width=64; c.height=64;
@@ -1476,51 +1660,53 @@
     return wrapper;
   }
 
-  // --- Bolum / dalga sistemi (4 farkli tema, atmosfer, cati acisi ve sokak duzeni) ---
-  const THEME_CYCLE=[
-    { title:'KUŞATMA',       theme:'sunset', roof:'center', layout:'standard',  mission:{type:'headshots', target:2, label:'2 Headshot'} },
-    { title:'DAR KORİDOR',   theme:'sunset', roof:'left',   layout:'corridor',  mission:{type:'pierce2',   target:1, label:'Delici x2 yap'} },
-    { title:'PATLAMA HATTI', theme:'night',  roof:'right',  layout:'explosive', mission:{type:'barrel2',   target:2, label:'Varille 2 zombi'} },
-    { title:'HIZLI BASKIN',  theme:'night',  roof:'high',   layout:'open',      mission:{type:'gold',      target:1, label:'Altın zombiyi vur'} },
-    { title:'SİSLİ ŞAFAK',   theme:'fog',    roof:'left',   layout:'standard',  mission:{type:'headshots', target:2, label:'2 Headshot'} }
+  // --- 5 Gercekten Farkli Bolum Modu (B1-B5 + B6+ Evrimlesen Rotasyon) ---
+  const MODE_CYCLE=[
+    { mode:'classic',   title:'İLK NİŞAN',       theme:'sunset', roof:'center', layout:'standard',  mission:{type:'headshots', target:2, label:'2 Headshot'} },
+    { mode:'escort',    title:'ESKORT KAÇIŞI',   theme:'sunset', roof:'left',   layout:'escort',    mission:{type:'headshots', target:2, label:'2 Headshot'} },
+    { mode:'crossroad', title:'KAVŞAK BASKINI',  theme:'night',  roof:'right',  layout:'crossroad', mission:{type:'pierce2',   target:1, label:'Delici x2 yap'} },
+    { mode:'explosive', title:'PATLAMA HATTI',   theme:'fog',    roof:'center', layout:'explosive', mission:{type:'barrel2',   target:2, label:'Varille 2 zombi'} },
+    { mode:'boss',      title:'ZIRHLI DEV BOSS', theme:'night',  roof:'high',   layout:'open',      mission:{type:'headshots', target:2, label:'2 Headshot'} }
   ];
   function chapterPlan(n){
     const base=[
-      { title:'KUŞATMA',       theme:'sunset', roof:'center', layout:'standard',  civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.3, ammo:7, pairMode:'normal', crossingGold:false, mission:{type:'headshots',target:2,label:'2 Headshot'} },
-      { title:'DAR KORİDOR',   theme:'sunset', roof:'left',   layout:'corridor',  civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.8, ammo:7, pairMode:'singlefile', crossingGold:false, mission:{type:'pierce2',target:1,label:'Delici x2 yap'} },
-      { title:'PATLAMA HATTI', theme:'night',  roof:'right',  layout:'explosive', civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:4, tubes:2, wind:1.4, ammo:8, pairMode:'tight', crossingGold:false, mission:{type:'barrel2',target:2,label:'Varille 2 zombi'} },
-      { title:'HIZLI BASKIN',  theme:'night',  roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',fast:true},{type:'zombieRibcage',fast:true},{type:'zombieBasic',fast:true},{type:'zombieChubby'}], barrels:2, tubes:1, wind:1.8, ammo:9, pairMode:'normal', crossingGold:true, mission:{type:'gold',target:1,label:'Altın zombiyi vur'} },
-      { title:'SİSLİ ŞAFAK',   theme:'fog',    roof:'left',   layout:'standard',  civ:['lis','sam'], zombies:[{type:'zombieChubby'},{type:'zombieBasic',fast:true},{type:'zombieArm'},{type:'zombieRibcage',fast:true},{type:'zombieBasic'},{type:'zombieArm',fast:true},{type:'zombieChubby'}], barrels:2, tubes:1, wind:2.2, ammo:10, pairMode:'normal', crossingGold:false, mission:{type:'headshots',target:2,label:'2 Headshot'} }
+      { mode:'classic',   title:'İLK NİŞAN',       theme:'sunset', roof:'center', layout:'standard',  civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.3, ammo:7, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'2 Headshot'} },
+      { mode:'escort',    title:'ESKORT KAÇIŞI',   theme:'sunset', roof:'left',   layout:'escort',    civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieBasic'},{type:'zombieRibcage'}], barrels:0, tubes:0, wind:0.7, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'2 Headshot'} },
+      { mode:'crossroad', title:'KAVŞAK BASKINI',  theme:'night',  roof:'right',  layout:'crossroad', civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm'}], barrels:1, tubes:0, wind:1.3, ammo:8, pairMode:'singlefile', crossingGold:false, lightning:false, mission:{type:'pierce2',target:1,label:'Delici x2 yap'} },
+      { mode:'explosive', title:'PATLAMA HATTI',   theme:'fog',    roof:'center', layout:'explosive', civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:2, tubes:2, wind:1.6, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'barrel2',target:2,label:'Varille 2 zombi'} },
+      { mode:'boss',      title:'ZIRHLI DEV BOSS', theme:'night',  roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:true, boss:true, mission:{type:'headshots',target:2,label:'2 Headshot'} }
     ];
     if(n<=base.length){
       const p=base[n-1];
       return {
-        title:p.title, theme:p.theme, roof:p.roof, layout:p.layout,
+        mode:p.mode, title:p.title, theme:p.theme, roof:p.roof, layout:p.layout,
         civ:p.civ.slice(), zombies:p.zombies.map(z=>({type:z.type,fast:!!z.fast,gold:!!z.gold})),
         barrels:p.barrels, tubes:p.tubes, wind:p.wind, ammo:p.ammo,
-        pairMode:p.pairMode, crossingGold:!!p.crossingGold, mission:Object.assign({},p.mission)
+        pairMode:p.pairMode, crossingGold:!!p.crossingGold, lightning:!!p.lightning, boss:!!p.boss,
+        mission:Object.assign({},p.mission)
       };
     }
-    // Sonsuz artan dalga formulu (bolum 6+): temalar, atmosferler, cati acilari ve duzenler donusumlu.
+    // B6+: her 5. bolum guclenen BOSS; digerleri donusumlu modlar + gece simsek efekti.
     const extra=n-base.length;
-    const tcfg=THEME_CYCLE[(n-1)%THEME_CYCLE.length];
-    const count=Math.min(14, 7+extra);
+    const isBoss=(n%5===0);
+    const tcfg=isBoss?MODE_CYCLE[4]:MODE_CYCLE[(n-1)%4];
+    const count=Math.min(12, isBoss?4:(6+Math.floor(extra*0.7)));
     const types=['zombieBasic','zombieArm','zombieRibcage','zombieChubby'];
     const zs=[];
     for(let i=0;i<count;i++){
-      const t=types[i%types.length];
-      zs.push({type:t, fast:(t!=='zombieChubby') && (tcfg.layout==='open' || i%3===1), gold:false});
+      const t=isBoss?types[i%3]:types[i%types.length];
+      zs.push({type:t, fast:(t!=='zombieChubby') && (i%3===1), gold:false});
     }
-    if(!zs.some(z=>z.type==='zombieChubby')) zs.push({type:'zombieChubby',fast:false,gold:false});
-    const barrels=tcfg.layout==='explosive'?4:2;
-    const tubes=tcfg.layout==='explosive'?2:1;
-    const crossingGold=(tcfg.layout==='open') || (Math.random()<0.45);
+    const barrels=tcfg.mode==='explosive'?2:(tcfg.mode==='escort'?0:1);
+    const tubes=tcfg.mode==='explosive'?2:(n>=7?1:0);
     return {
-      title:tcfg.title, theme:tcfg.theme, roof:tcfg.roof, layout:tcfg.layout,
-      civ:['lis','sam','shaun'], zombies:zs, barrels:barrels, tubes:tubes,
-      wind:Math.min(4.5, 2.4+extra*0.25), ammo:Math.min(14, 10+Math.floor((n-5)*0.5)),
-      pairMode:tcfg.layout==='corridor'?'singlefile':'normal',
-      crossingGold:crossingGold, mission:Object.assign({},tcfg.mission)
+      mode:tcfg.mode, title:tcfg.title, theme:tcfg.theme, roof:tcfg.roof, layout:tcfg.layout,
+      civ:tcfg.mode==='escort'?['sam']:['lis','shaun'], zombies:zs, barrels:barrels, tubes:tubes,
+      wind:Math.min(4.2, 2.0+extra*0.22), ammo:Math.min(16, (isBoss?13:9)+Math.floor(extra*0.4)),
+      pairMode:tcfg.mode==='crossroad'?'singlefile':'normal',
+      crossingGold:(!isBoss && tcfg.mode!=='escort' && Math.random()<0.45),
+      lightning:(tcfg.theme==='night'), boss:isBoss,
+      mission:Object.assign({},tcfg.mission)
     };
   }
   const CIV_POS_1=[{x:0.8,z:-12.5}];
@@ -1536,16 +1722,48 @@
   })();
   const BARREL_SPOTS=[[0.6,-24.5],[-2.2,-26.5],[3.0,-28],[-4.0,-25],[0,-30]];
 
+  function updateBossBar(){
+    if(!bossBarEl || !bossFillEl || !bossBarLabelEl) return;
+    if(currentModeType!=='boss' || !bossEntity || !bossEntity.userData || bossEntity.userData.dead || window._mode!=='playing'){
+      bossBarEl.classList.add('hidden'); return;
+    }
+    const u=bossEntity.userData;
+    const hp=Math.max(0, u.hp||0), maxHp=Math.max(1, u.maxHp||5);
+    bossBarEl.classList.remove('hidden');
+    bossBarLabelEl.textContent='DEV CHUBBY · '+hp+'/'+maxHp;
+    bossFillEl.style.width=Math.round((hp/maxHp)*100)+'%';
+  }
+  function updateEscortBar(){
+    if(!escortBarEl || !escortFillEl) return;
+    if(currentModeType!=='escort' || !escortCiv || window._mode!=='playing'){
+      escortBarEl.classList.add('hidden'); return;
+    }
+    escortBarEl.classList.remove('hidden');
+    const p=Math.max(0, Math.min(1, (escortCiv.position.x - escortStartX)/Math.max(1, escortGoalX - escortStartX)));
+    escortFillEl.style.width=Math.round(p*100)+'%';
+  }
   function spawnChapter(plan){
     targets.forEach(t=>scene.remove(t)); targets=[];
-    // Siviller: yalnizca Lis, Sam, Shaun (Matt playerChar oldugu icin sivil spawn olmaz)
+    escortCiv=null; escortEvacuated=false; bossEntity=null;
+    evacBeacon.visible=(plan.mode==='escort');
     const safeKeys=(plan.civ||[]).filter(k=>k==='lis'||k==='sam'||k==='shaun');
     if(!safeKeys.length) safeKeys.push('lis');
-    const civPos=safeKeys.length===1?CIV_POS_1:(safeKeys.length===2?CIV_POS_2:CIV_POS_3);
+    const civPos=(plan.mode==='escort')
+      ? [{x:escortStartX, z:-15.5}]
+      : ((plan.mode==='crossroad')
+          ? [{x:-1.6, z:-16.5},{x:2.2, z:-18.5}]
+          : (safeKeys.length===1?CIV_POS_1:(safeKeys.length===2?CIV_POS_2:CIV_POS_3)));
     const civs=[];
     for(let i=0;i<safeKeys.length;i++){
-      const c=spawnGltfChar(safeKeys[i], civPos[i].x, civPos[i].z, {role:'civilian', yaw:0, clip:(i%2===1?'Wave':'Idle')});
-      if(c) civs.push(c); else console.warn('Sivil modeli yok:', safeKeys[i]);
+      const c=spawnGltfChar(safeKeys[i], civPos[i].x, civPos[i].z, {role:'civilian', yaw:(plan.mode==='escort'?Math.PI/2:0), clip:(plan.mode==='escort'?'Walk':(i%2===1?'Wave':'Idle'))});
+      if(c){
+        if(plan.mode==='escort'){
+          c.userData.escort=true;
+          c.userData.walkSpeed=1.45;
+          escortCiv=c;
+        }
+        civs.push(c);
+      } else console.warn('Sivil modeli yok:', safeKeys[i]);
     }
     // Zombiler: atanmis sivil hedefine gercek yurume. Sivillerin tam arkasina dusmeyen
     // spawn noktalari secilir; hedef noktasi sivilin 1.3 m yaninda (fan) olur ki zombiler
@@ -1588,12 +1806,12 @@
       return {x:Math.max(-5.6,Math.min(5.7,gx)), z:gz};
     }
     const zs=plan.zombies||[];
-    zombieTotal=zs.length;
-    // Bolum 2+ ve Dar Koridor: bazi zombiler ayni hat uzerinde arkaya arkaya (single-file) yurur.
+    zombieTotal=zs.length + (plan.boss?1:0);
+    // Bolum 2+ / Kavsak: bazi zombiler ayni hat uzerinde arkaya arkaya (single-file) yurur.
     chapterPairs=[];
     const pairFollowers={};
     const pairUsed={};
-    const maxPairs=(plan.pairMode==='singlefile')?2:((chapter>=2)?1:0);
+    const maxPairs=(plan.pairMode==='singlefile')?2:((chapter>=2 && plan.mode!=='escort' && plan.mode!=='explosive')?1:0);
     if(maxPairs>0 && civs.length && zs.length>=2){
       const nc=civs.length;
       function canPair(i){
@@ -1605,36 +1823,59 @@
       }
     }
     const leaderInfo={};
+    // Explosive mod: 2 ayri kume (sol [-4.8,-24.5], sag [5.2,-31.5], mesafe 12.2m > patlama yaricapi + 3.5m).
+    const EXPLOSIVE_CLUSTERS=[
+      {bx:-4.8, bz:-24.5, zs:[[-6.0,-24.8],[-3.8,-25.6],[-5.2,-23.0]]},
+      {bx:5.2,  bz:-31.5, zs:[[4.0,-32.2],[6.1,-30.8],[5.0,-33.5]]}
+    ];
+    // Crossroad mod: Street_4Way sol & sag kollardan iki cephe.
+    const CROSSROAD_SPAWNS=[
+      [-14.2,-22.5],[-15.8,-24.8],[14.2,-22.8],[15.8,-25.0],[-16.8,-23.4],[16.8,-23.8]
+    ];
+    // Escort mod: sivilin onunu/yanini kesen yol uzeri spawnlar.
+    const ESCORT_SPAWNS=[
+      [-3.5,-25.5],[2.5,-26.5],[6.8,-25.0],[0.0,-30.5],[-6.2,-29.0],[4.8,-31.5]
+    ];
     for(let i=0;i<zs.length;i++){
       const zdef=zs[i];
       let sp=null, civ=civs.length?civs[i%civs.length]:null, goal=null, paired=false;
-      const li=pairFollowers[i];
-      if(li!==undefined && leaderInfo[li]){
-        const L=leaderInfo[li];
-        const ddx=L.sp[0]-L.goal.x, ddz=L.sp[1]-L.goal.z;
-        const dl=Math.hypot(ddx,ddz)||1;
-        const ux=ddx/dl, uz=ddz/dl;
-        for(const spacing of [2.6,2.0,1.6,1.35]){
-          const fx=L.sp[0]+ux*spacing, fz=L.sp[1]+uz*spacing;
-          const gx=L.goal.x+ux*1.15, gz=L.goal.z+uz*1.15;
-          if(fx<-6.0 || fx>6.0 || fz<-41.0 || fz>-23.5) continue;
-          if(gx<-5.6 || gx>5.7 || gz<-18.0 || gz>-9.0) continue;
-          if(Math.hypot(fx-L.sp[0], fz-L.sp[1])<1.25) continue;
-          sp=[fx,fz];
-          goal={x:gx, z:gz};
-          civ=L.civ;
-          paired=true;
-          usedXZ.push(sp);
-          break;
+      if(plan.mode==='explosive'){
+        const ci=(i<3)?0:1, idx=i%3;
+        const cdef=EXPLOSIVE_CLUSTERS[ci].zs[idx];
+        sp=[cdef[0], cdef[1]];
+        goal=goalFor(civ,i,sp);
+      } else if(plan.mode==='crossroad'){
+        const cs=CROSSROAD_SPAWNS[i%CROSSROAD_SPAWNS.length];
+        sp=[cs[0], cs[1]];
+        goal=civ?{x:civ.position.x+(sp[0]<0?-1.1:1.1), z:civ.position.z+0.2}:{x:0,z:-17};
+      } else if(plan.mode==='escort'){
+        const es=ESCORT_SPAWNS[i%ESCORT_SPAWNS.length];
+        sp=[es[0], es[1]];
+        goal={x:Math.min(8.5, Math.max(-7.5, sp[0])), z:-15.5};
+      } else {
+        const li=pairFollowers[i];
+        if(li!==undefined && leaderInfo[li]){
+          const L=leaderInfo[li];
+          const ddx=L.sp[0]-L.goal.x, ddz=L.sp[1]-L.goal.z;
+          const dl=Math.hypot(ddx,ddz)||1;
+          const ux=ddx/dl, uz=ddz/dl;
+          for(const spacing of [2.6,2.0,1.6,1.35]){
+            const fx=L.sp[0]+ux*spacing, fz=L.sp[1]+uz*spacing;
+            const gx=L.goal.x+ux*1.15, gz=L.goal.z+uz*1.15;
+            if(fx<-6.0 || fx>6.0 || fz<-41.0 || fz>-23.5) continue;
+            if(gx<-5.6 || gx>5.7 || gz<-18.0 || gz>-9.0) continue;
+            if(Math.hypot(fx-L.sp[0], fz-L.sp[1])<1.25) continue;
+            sp=[fx,fz]; goal={x:gx, z:gz}; civ=L.civ; paired=true; usedXZ.push(sp); break;
+          }
         }
+        if(!sp){ sp=pickSpawn(i); goal=goalFor(civ,i,sp); }
       }
-      if(!sp){ sp=pickSpawn(i); goal=goalFor(civ,i,sp); }
       if(!paired) leaderInfo[i]={sp:sp.slice(), goal:{x:goal.x,z:goal.z}, civ:civ};
       else chapterPairs.push({leader:li, follower:i, leaderSpawn:leaderInfo[li].sp.slice(), followerSpawn:sp.slice(), leaderGoal:{x:leaderInfo[li].goal.x,z:leaderInfo[li].goal.z}, followerGoal:{x:goal.x,z:goal.z}});
-      const yaw=civ?Math.atan2(goal.x-sp[0], goal.z-sp[1]):0;
+      const yaw=Math.atan2(goal.x-sp[0], goal.z-sp[1]);
       const isFast=!!zdef.fast;
       const hp=zdef.type==='zombieChubby'?2:1;
-      const speed=isFast?(2.05+Math.random()*0.3):(0.85+Math.random()*0.3);
+      const speed=isFast?(2.05+Math.random()*0.3):(plan.mode==='escort'?(0.65+Math.random()*0.2):(0.85+Math.random()*0.3));
       const value=zdef.gold?500:(hp>1?300:(isFast?220:180));
       const w=spawnGltfChar(zdef.type, sp[0], sp[1], {role:'enemy', fast:isFast, gold:!!zdef.gold, hp:hp, speed:speed, value:value, civ:civ, yaw:yaw, goalX:goal.x, goalZ:goal.z});
       if(!w){
@@ -1645,20 +1886,57 @@
       }
     }
     if(chapterPairs.length) console.log('CHAPTER PAIRS:', JSON.stringify(chapterPairs));
-    // Tüplü / patlayıcı zombi (plan.tubes veya Bölüm 3+): sivillerden guvenli uzakta (>=7m).
-    const wantTubes=(plan.tubes!==undefined)?plan.tubes:(chapter>=3?1:0);
+    // BOSS: DEV CHUBBY (1.55x buyukluk, 5 HP, kirmizi-siyah zirh + parlak kirmizi vizor/halka).
+    if(plan.boss){
+      const bciv=civs[0]||null;
+      const bx=0.2, bz=-30.5;
+      const bw=spawnGltfChar('zombieChubby', bx, bz, {role:'enemy', fast:false, gold:false, hp:5, speed:0.62, value:1000, civ:bciv, yaw:0, goalX:bciv?bciv.position.x:0, goalZ:bciv?bciv.position.z+1.2:-14});
+      if(bw){
+        bw.scale.setScalar(1.55);
+        bw.userData.boss=true;
+        bw.userData.maxHp=5;
+        bw.userData.hp=5;
+        bw.userData.hitH*=1.55;
+        bw.userData.hitW*=1.55;
+        bw.userData.hitD*=1.55;
+        bw.userData.headRadius*=1.55;
+        bw.userData.headShift*=1.55;
+        bw.userData.headOffX*=1.55;
+        bw.userData.headOffZ*=1.55;
+        if(bw.userData.ringMat) bw.userData.ringMat.color.setHex(0xff1122);
+        // Prosedurel kirmizi-siyah zirh omuzluklari + vizor.
+        const armorMat=new THREE.MeshLambertMaterial({color:0x1b1d24});
+        const trimMat=new THREE.MeshBasicMaterial({color:0xff2a2a});
+        const padL=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.28,0.45),armorMat); padL.position.set(-0.68,1.55,0); bw.add(padL);
+        const padR=padL.clone(); padR.position.x=0.68; bw.add(padR);
+        const crest=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.10,0.18),trimMat); crest.position.set(0,2.05,0.24); bw.add(crest);
+        const chest=new THREE.Mesh(new THREE.BoxGeometry(0.88,0.42,0.58),armorMat); chest.position.set(0,1.25,0.08); bw.add(chest);
+        const core=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8),trimMat); core.position.set(0,1.25,0.40); bw.add(core);
+        bossEntity=bw;
+        console.log('BOSS SPAWNED: DEV CHUBBY hp=5 scale=1.55 at', bx, bz);
+      }
+    }
+    // Tüplü / patlayıcı zombi: explosive modda 2 ayri kume icin 1 sol + 1 sag secilir.
+    const wantTubes=(plan.tubes!==undefined)?plan.tubes:0;
     if(wantTubes>0){
       const cands=targets.filter(t=>{
         const u=t.userData;
-        if(!u || u.type!=='enemy' || u.hit || u.name==='zombieChubby' || u.gold || u.tube || u.bonus) return false;
+        if(!u || u.type!=='enemy' || u.hit || u.name==='zombieChubby' || u.gold || u.tube || u.bonus || u.boss) return false;
         for(let k=0;k<civs.length;k++){
           if(Math.hypot(t.position.x-civs[k].position.x, t.position.z-civs[k].position.z)<7.0) return false;
         }
         return true;
       });
-      const n=Math.max(0, Math.min(wantTubes, cands.length));
-      for(let k=0;k<n;k++){
-        const t=cands[k]; const u=t.userData;
+      const picked=[];
+      if(plan.mode==='explosive' && cands.length>=2){
+        const leftC=cands.find(t=>t.position.x<0);
+        const rightC=cands.find(t=>t.position.x>=0);
+        if(leftC) picked.push(leftC);
+        if(rightC) picked.push(rightC);
+      }
+      for(const c of cands){ if(picked.length>=wantTubes) break; if(!picked.includes(c)) picked.push(c); }
+      for(const t of picked){
+        const u=t.userData;
         u.tube=true; u.explodes=true;
         const tube=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.075,0.38,8), new THREE.MeshLambertMaterial({color:0xcc2222}));
         tube.position.set(0,1.08,-0.28); tube.rotation.x=Math.PI/2; t.add(tube);
@@ -1668,21 +1946,18 @@
         console.log('TUBE ZOMBIE:', u.name, 'at', t.position.x.toFixed(2), t.position.z.toFixed(2));
       }
     }
-    // Bonus yatay gecen Altin Zombi (B4 ve bazi B6+): kacirirsan kayip degil, vurursan +500 ve +1 mermi.
+    // Bonus yatay gecen Altin Zombi
     if(plan.crossingGold){
       const gx=-7.2, gz=-23.5;
       const bg=spawnGltfChar('zombieBasic', gx, gz, {role:'enemy', fast:true, gold:true, hp:1, speed:2.6, value:500, civ:null, yaw:Math.PI/2, goalX:7.5, goalZ:gz});
-      if(bg){
-        bg.userData.bonus=true;
-        bg.userData.crossing=true;
-        bg.userData.crossDir=1;
-        console.log('BONUS GOLD ZOMBIE spawned at', gx, gz);
-      }
+      if(bg){ bg.userData.bonus=true; bg.userData.crossing=true; bg.userData.crossDir=1; }
     }
-    // Variller: sivilin en az 7 m uzaginda, zombi guzergahinda
-    const nBarrels=Math.min(plan.barrels||0, BARREL_SPOTS.length);
-    for(let i=0;i<nBarrels;i++){
-      const b=BARREL_SPOTS[i];
+    // Variller: explosive modda 2 ayri kume (12.2m aralikli -> tek atis tum haritayi silmez!).
+    const barrelList=(plan.mode==='explosive')
+      ? [[-4.8,-24.5],[5.2,-31.5]]
+      : BARREL_SPOTS.slice(0, Math.min(plan.barrels||0, BARREL_SPOTS.length));
+    for(let i=0;i<barrelList.length;i++){
+      const b=barrelList[i];
       let ok=true;
       for(let k=0;k<civs.length;k++){
         if(Math.hypot(civs[k].position.x-b[0], civs[k].position.z-b[1])<7) ok=false;
@@ -1690,6 +1965,8 @@
       if(!ok){ console.warn('Varil sivilin 7m yakininda, atlandi:', b[0], b[1]); continue; }
       makeBarrel(b[0],0,b[1]);
     }
+    updateBossBar();
+    updateEscortBar();
     maybeVerify();
   }
 
@@ -1707,6 +1984,11 @@
     scopeEl.classList.remove('on'); cancelEl.classList.remove('hover');
     document.body.classList.remove('bulletcam');
     if(redFlashEl) redFlashEl.classList.remove('on');
+    if(escortBarEl) escortBarEl.classList.add('hidden');
+    if(bossBarEl) bossBarEl.classList.add('hidden');
+    if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden');
+    if(lightningFlashEl) lightningFlashEl.style.opacity='0';
+    evacBeacon.visible=false;
   }
   function showBanner(text){
     if(!bannerEl) return;
@@ -1729,16 +2011,21 @@
     gameMode='protect';
     score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0;
     comboCount=0; pierceReady=false; aimAlignCount=0;
+    currentModeType=plan.mode||'classic';
+    currentLightning=!!plan.lightning; lightningTimer=4.5+Math.random()*3; lightningFlashT=0;
+    shotCounter=0; shieldsLeft=upgLvl('shield'); winBannerSuffix='';
     currentMission=plan.mission||null; missionDone=false; barrelKillsChapter=0; pierceX2Done=false; goldKilledChapter=false;
     chapterEnding=false; pendingLose=null; currentStars=0;
     gameTime=0;
-    bulletsLeft=plan.ammo;
+    const magBonus=upgLvl('mag')*2;
+    bulletsLeft=plan.ammo+magBonus;
     wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
     applyAtmosphere(plan.theme||'sunset');
     applyRoofAngle(plan.roof||'center');
     applyEnvLayout(plan.layout||'standard');
     spawnChapter(plan);
     updateMissionBadge();
+    renderUpgradeBadges();
     const gBack=new THREE.Vector3(Math.sin(BASE_YAW)*5.5, 4.2, Math.cos(BASE_YAW)*5.5);
     const gLook=new THREE.Vector3(ROOF_ANGLES[currentRoofAngle].look[0], ROOF_ANGLES[currentRoofAngle].look[1], ROOF_ANGLES[currentRoofAngle].look[2]);
     const gLookStart=gLook.clone().add(new THREE.Vector3(0, ROOF_Y-2.0, 5.0));
@@ -1748,10 +2035,11 @@
     menuEl.classList.add('hidden'); endEl.classList.add('hidden');
     hudEl.classList.remove('hidden');
     window._mode='playing';
+    renderUpgradeBadges();
     showBanner('BÖLÜM '+chapter+' — '+plan.title);
     const civNames=[];
     for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
-    console.log('CHAPTER START:', chapter, 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
+    console.log('CHAPTER START:', chapter, 'mod='+currentModeType, 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
   }
   function updateHUD(){
     if(chapterVal) chapterVal.textContent=chapter;
@@ -1785,8 +2073,9 @@
   // Geçerli zombi isabeti (Chubby ilk govde vurusu dahil) sarji artirir; headshot dogrudan hazir eder.
   function registerZombieHit(isHeadshot){
     const wasReady=pierceReady;
+    const reqHits=(upgLvl('fast_pierce')>=1)?1:2;
     if(isHeadshot){ pierceReady=true; comboCount=0; }
-    else { comboCount++; if(comboCount>=2){ pierceReady=true; comboCount=0; } else { sfxComboCharge(comboCount); } }
+    else { comboCount++; if(comboCount>=reqHits){ pierceReady=true; comboCount=0; } else { sfxComboCharge(comboCount); } }
     if(pierceReady && !wasReady) sfxPierceReady();
     updatePierceBadge();
   }
@@ -1873,7 +2162,7 @@
         endMissionEl.textContent=missionDone?('✓ '+currentMission.label+' (+300)'):('✗ '+currentMission.label);
         endMissionEl.style.color=missionDone?'#7cff8a':'#8a8a92';
       } else if(endMissionRowEl){ endMissionRowEl.classList.add('hidden'); }
-      endTitleEl.textContent='BÖLÜM '+chapter+' TEMİZLENDİ!';
+      endTitleEl.textContent='BÖLÜM '+chapter+' TEMİZLENDİ'+(winBannerSuffix?(' — '+winBannerSuffix):'!');
       endTitleEl.className='win';
       starsEl.textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
       starsEl.classList.remove('hidden');
@@ -1905,7 +2194,9 @@
     clearTransient();
     hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
     menuEl.classList.remove('hidden');
+    if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden');
     window._mode='menu';
+    renderUpgradeBadges();
     refreshBests();
   }
 
@@ -1932,7 +2223,7 @@
   // Ayni balistik + ruzgar + yerçekimi formulu ve mevcut checkHit ile atisi onceden hesapla.
   function simulateShot(origin, vel, pierce){
     const dt=1/240;
-    const windAccel=wind.speed*0.4;
+    const windAccel=getWindAccel();
     const wx=Math.cos(wind.angle)*windAccel, wz=Math.sin(wind.angle)*windAccel;
     const p=origin.clone(), prev=origin.clone(), v=vel.clone();
     const path=[{pos:p.clone(), time:0}];
@@ -1963,7 +2254,7 @@
           }
           hits.push(h);
           skip.add(h.target);
-          if(h.target.userData.explodes || hits.length>=3){
+          if(h.target.userData.explodes || hits.length>=getMaxPierceHits()){
             truncateAt(h);
             return {hit:hits[hits.length-1], hits:hits, path:path, time:h.time, vel:v.clone(), pierce:true};
           }
@@ -2309,12 +2600,15 @@
     // Delici 7.62: atis aninda sarj tuketilir; isabetler tekrar sarj edebilir.
     const wasPierce=pierceReady;
     if(wasPierce){ pierceReady=false; updatePierceBadge(); }
-    const shot={pierce:wasPierce, hitCount:0, awarded:0};
+    shotCounter++;
+    const expLv=upgLvl('explosive');
+    const isExplosiveTip=(expLv>=1 && (shotCounter % (expLv>=2?2:3) === 0));
+    const shot={pierce:wasPierce, explosive:isExplosiveTip, hitCount:0, awarded:0};
     // Akilli tetikleme: gercek mermi hareket etmeden once sonucu ongör.
     const pred=simulateShot(origin,vel,wasPierce);
     const allHits=(wasPierce && pred.hits && pred.hits.length)?pred.hits:(pred.hit?[pred.hit]:[]);
-    // Bullet-Cam: HEADSHOT, son zombi, altin zombi, zombi ucuran varil, COLLATERAL (delici >=2 hedef).
-    // Sivil vurusu ve Chubby'nin ilk govde vurusu Bullet-Cam acmaz.
+    // Bullet-Cam: BOSS_KILL, HEADSHOT, son zombi, altin zombi, zombi ucuran varil, COLLATERAL.
+    // Sivil vurusu ve Chubby/Boss'un ilk govde vurusu Bullet-Cam acmaz.
     let trigger=null;
     if(wasPierce && allHits.length){
       const nZ=allHits.filter(h=>h.target.userData && h.target.userData.type==='enemy').length;
@@ -2326,7 +2620,10 @@
       const ht=lastHit.target, hu=ht.userData||{};
       const isEnemy=hu.type==='enemy';
       const isBarrel=!!hu.explodes;
-      if(isEnemy){
+      if(isEnemy && hu.boss){
+        const dmg=(lastHit.part==='HEAD' || wasPierce)?2:1;
+        if((hu.hp||5)-dmg<=0) trigger='boss_kill';
+      } else if(isEnemy){
         if(lastHit.part==='HEAD') trigger='headshot';
         else if(isBarrel && barrelKillCount(lastHit.point, ht)>0) trigger='barrel';
         else if((hu.hp||1)>1) trigger=null;
@@ -2625,9 +2922,46 @@
     const pierce=!!(opts && opts.pierce);
     const pierceShot=(opts && opts.shot) || null;
     const isHeadshot=isEnemy && hit.part==='HEAD';
-    const pierceTank=isEnemy && pierce && !isHeadshot && (u.hp||1)>1;
+    const isBoss=isEnemy && !!u.boss;
+    // BOSS (DEV CHUBBY): HP 5, body=1, headshot=2, Delici=2.
+    if(isBoss){
+      const dmg=(isHeadshot || pierce)?2:1;
+      u.hp=Math.max(0,(u.hp||5)-dmg);
+      updateBossBar();
+      if(u.hp>0){
+        u.stunT=0.55; u.flashT=0.35;
+        // Hafif geri adimlama + zirh parcalari sacilsin.
+        hitTarget.position.x+=shotDir.x*0.35;
+        hitTarget.position.z+=shotDir.z*0.35;
+        if(u.ownedMats && u.ownedMats.length){
+          u.ownedMats.forEach(m=>{ if(m.emissive && m.emissive.isColor) m.emissive.setHex(0xff3333); });
+        }
+        playZombieHitReact(hitTarget);
+        burst(center, 0xff4444, 14);
+        burst(center, 0x222630, 10);
+        showPopup((isHeadshot?'ZIRH KRİTİK -':'ZIRH -')+dmg+' ('+u.hp+'/'+u.maxHp+')', center, isHeadshot?'#ffd700':'#ffb020');
+        sfxHit();
+        navigator.vibrate?.(20);
+        hitmarkerEl.classList.add('show');
+        setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
+        hits++; combo++; if(combo>bestCombo) bestCombo=combo;
+        comboMult=Math.min(3.0,1+combo*0.1);
+        score+=Math.round(120*dmg*comboMult);
+        if(isHeadshot) headshots++;
+        registerZombieHit(isHeadshot);
+        updateMissionBadge();
+        updateHUD();
+        return;
+      }
+      // Fatal boss vurus -> asagi devam etsin ve buyuk patlama/ses oynatsin.
+      burst(center, 0xff6600, 28);
+      burst(center, 0x222630, 18);
+      sfxBossKill();
+      showPopup('BOSS İNDİ! +1000', center.clone().add(new THREE.Vector3(0,0.6,0)), '#ffd700');
+    }
+    const pierceTank=isEnemy && !isBoss && pierce && !isHeadshot && (u.hp||1)>1;
     // Delici mermi Chubby zirhini deler: govdeden tek atista indirir.
-    const isTankArmor=isEnemy && !isHeadshot && (u.hp||1)>1 && !pierce;
+    const isTankArmor=isEnemy && !isBoss && !isHeadshot && (u.hp||1)>1 && !pierce;
     if(isTankArmor){
       // Tank (Chubby) ilk govde vurusu: olmez; HitReact + kisa duraklama + kirmizi flas + HP gostergesi.
       u.hp=Math.max(1,(u.hp||2)-1);
@@ -2654,6 +2988,23 @@
       if(pierce && pierceShot){
         pierceShot.hitCount=(pierceShot.hitCount||0)+1;
         if(pierceShot.hitCount>=2){ applyCollateralReward(pierceShot.hitCount, center, pierceShot); sfxPierceThrough(pierceShot.hitCount); }
+      }
+      // Gece simsek / yumusak elektrik kesintisi efekti (asla zifiri karanlik degil).
+      if(currentLightning && currentTheme==='night' && lightningFlashEl){
+        lightningTimer-=dt;
+        if(lightningTimer<=0){
+          lightningTimer=5.5+Math.random()*5;
+          lightningFlashT=0.22;
+        }
+        if(lightningFlashT>0){
+          lightningFlashT=Math.max(0,lightningFlashT-dt);
+          const lf=(lightningFlashT>0.12)?1:0.35;
+          lightningFlashEl.style.opacity=String(lf*0.55);
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.35+0.55*lf; });
+        } else {
+          lightningFlashEl.style.opacity='0';
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.85; });
+        }
       }
       updateHUD();
       return;
@@ -2692,7 +3043,8 @@
       if(isTube && isHeadshot) showPopup('+1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#7cff8a');
     } else if(isEnemy){
       if(isHeadshot){
-        gained+=Math.round(u.value*0.5);
+        const hsMult=getScoreBonusMult();
+        gained=Math.round((u.value + Math.round(u.value*0.5))*hsMult);
         headshots++;
         bulletsLeft++; // HEADSHOT bonus mermisi
         showPopup('HEADSHOT! +'+gained, center, '#ffd700');
@@ -2715,6 +3067,25 @@
       if(isHeadshot && u.gold){ goldKilledChapter=true; }
       burst(center, 0xff3333, 14);
       burst(center, 0x333333, 8);
+      // Patlayici Uc karti: her 3. (Sv.2: her 2.) atista 3.2m mini patlama, sivillere zarar vermez.
+      if(pierceShot && pierceShot.explosive && !isBarrel){
+        burst(center, 0xff8800, 18);
+        showPopup('MİNİ PATLAMA!', center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffaa33');
+        sfxExplode();
+        for(const t2 of targets){
+          const u2=t2.userData||{};
+          if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
+          const d2=Math.hypot(t2.position.x-center.x, t2.position.z-center.z);
+          if(d2>3.2) continue;
+          if(u2.boss){
+            u2.hp=Math.max(1,(u2.hp||5)-1); updateBossBar();
+          } else {
+            u2.hit=true; u2.dead=true; u2.deathT=0;
+            spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
+            score+=Math.round((u2.value||180)*0.75);
+          }
+        }
+      }
     } else {
       // eski hedef (yedek): artik kullanilmiyor
       hitTarget.visible=false;
@@ -2734,6 +3105,7 @@
       pierceShot.hitCount=(pierceShot.hitCount||0)+1;
       if(pierceShot.hitCount>=2){ sfxPierceThrough(pierceShot.hitCount); applyCollateralReward(pierceShot.hitCount, center, pierceShot); }
     }
+    updateBossBar();
     confetti(center, 18);
     hitmarkerEl.classList.add('show');
     setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
@@ -2744,7 +3116,7 @@
   }
   function updateBullets(dt){
     const gravity=GRAVITY;
-    const windAccel=wind.speed*0.4;
+    const windAccel=getWindAccel();
     const wx=Math.cos(wind.angle)*windAccel;
     const wz=Math.sin(wind.angle)*windAccel;
     for(let i=bullets.length-1;i>=0;i--){
@@ -2782,7 +3154,7 @@
         if(b.pierce){
           b.pierceHits.push(hit);
           b.pierceSkip.add(hit.target);
-          const stop=hu.type==='civilian' || !!hu.explodes || b.pierceHits.length>=3;
+          const stop=hu.type==='civilian' || !!hu.explodes || b.pierceHits.length>=getMaxPierceHits();
           if(!stop) continue; // mermi delip gecmeye devam eder
         }
         scene.remove(b.mesh); scene.remove(b.trail);
@@ -2803,7 +3175,24 @@
         }
         scene.remove(b.mesh); scene.remove(b.trail);
         b.alive=false; bullets.splice(i,1);
-        updateHUD();
+        // Gece simsek / yumusak elektrik kesintisi efekti (asla zifiri karanlik degil).
+      if(currentLightning && currentTheme==='night' && lightningFlashEl){
+        lightningTimer-=dt;
+        if(lightningTimer<=0){
+          lightningTimer=5.5+Math.random()*5;
+          lightningFlashT=0.22;
+        }
+        if(lightningFlashT>0){
+          lightningFlashT=Math.max(0,lightningFlashT-dt);
+          const lf=(lightningFlashT>0.12)?1:0.35;
+          lightningFlashEl.style.opacity=String(lf*0.55);
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.35+0.55*lf; });
+        } else {
+          lightningFlashEl.style.opacity='0';
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.85; });
+        }
+      }
+      updateHUD();
       }
     }
   }
@@ -3149,40 +3538,73 @@
   }
   function updateEnemies(dt){
     const t=clock.getElapsedTime();
+    const camFrozen=!!(bulletCam && bulletCam.active);
+    const zDt=camFrozen?0:(dt*getScopeSlowMult());
     const civs=[];
     for(const tg of targets){ if(tg.userData.type==='civilian' && !tg.userData.hit) civs.push(tg); }
-    const minDist=[];
-    for(let i=0;i<civs.length;i++) minDist.push(Infinity);
-    for(const tg of targets){
-      const d=tg.userData;
-      if(d.type!=='enemy' || d.dead || d.hit) continue;
-      for(let i=0;i<civs.length;i++){
-        const c=civs[i];
-        const dist=Math.hypot(tg.position.x-c.position.x, tg.position.z-c.position.z);
-        if(dist<minDist[i]) minDist[i]=dist;
-      }
-    }
-    // Bullet-Cam sirasinda sivil yakalama tetiklenemez (koruyucu donma).
-    if(!(bulletCam && bulletCam.active)){
-      for(let i=0;i<civs.length;i++){
-        if(minDist[i]<=1.4 && !chapterEnding){
-          console.log('Sivil yakalandi:', civs[i].userData.name, 'mesafe='+minDist[i].toFixed(2));
-          loseChapter('Sivil yakalandı!');
+    // Escort tahliye araci beacon nabzi + sivil yuruyusu.
+    if(currentModeType==='escort' && evacBeacon.visible){
+      const pulse=0.5+0.5*Math.sin(t*6);
+      evacRing.scale.setScalar(0.95+0.14*pulse);
+      evacPillarMat.opacity=0.14+0.14*pulse;
+      if(escortCiv && !camFrozen && !chapterEnding && !escortEvacuated){
+        const step=(escortCiv.userData.walkSpeed||1.45)*dt;
+        escortCiv.position.x=Math.min(escortGoalX, escortCiv.position.x+step);
+        escortCiv.rotation.y=Math.PI/2;
+        updateEscortBar();
+        if(escortCiv.position.x>=escortGoalX){
+          escortEvacuated=true;
+          winBannerSuffix='SİVİL KAÇTI!';
+          console.log('ESCORT WIN: sivil araca ulasti!');
+          winChapter();
+          return;
         }
       }
     }
-    for(let i=0;i<civs.length;i++) updateCivilianUnit(civs[i], minDist[i], t, (bulletCam && bulletCam.active)?0:dt);
+    const minDist=[];
+    const nearestZ=[];
+    for(let i=0;i<civs.length;i++){ minDist.push(Infinity); nearestZ.push(null); }
+    for(const tg of targets){
+      const d=tg.userData;
+      if(d.type!=='enemy' || d.dead || d.hit || d.bonus) continue;
+      for(let i=0;i<civs.length;i++){
+        const c=civs[i];
+        const dist=Math.hypot(tg.position.x-c.position.x, tg.position.z-c.position.z);
+        if(dist<minDist[i]){ minDist[i]=dist; nearestZ[i]=tg; }
+      }
+    }
+    // Bullet-Cam sirasinda sivil yakalama tetiklenemez (koruyucu donma).
+    if(!camFrozen){
+      for(let i=0;i<civs.length;i++){
+        if(minDist[i]<=1.4 && !chapterEnding){
+          if(shieldsLeft>0 && nearestZ[i]){
+            shieldsLeft--;
+            const nz=nearestZ[i], cv=civs[i];
+            let dx=nz.position.x-cv.position.x, dz=nz.position.z-cv.position.z;
+            const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl;
+            nz.position.x+=dx*4.2; nz.position.z+=dz*4.2;
+            nz.userData.stunT=1.2;
+            burst(cv.position.clone().add(new THREE.Vector3(0,1.0,0)), 0x38bdf8, 16);
+            showPopup('KALKAN!', cv.position.clone().add(new THREE.Vector3(0,2.2,0)), '#38bdf8');
+            sfxShieldBounce();
+            console.log('SHIELD SAVED:', cv.userData.name, 'shieldsLeft='+shieldsLeft);
+          } else {
+            console.log('Sivil yakalandi:', civs[i].userData.name, 'mesafe='+minDist[i].toFixed(2));
+            loseChapter('Sivil yakalandı!');
+          }
+        }
+      }
+    }
+    for(let i=0;i<civs.length;i++) updateCivilianUnit(civs[i], minDist[i], t, camFrozen?0:dt);
     for(const tg of targets){
       const d=tg.userData;
       if(d.type!=='enemy') continue;
-      if(bulletCam && bulletCam.active){
-        // Bullet-Cam sirasinda diger zombiler tamamen donuk (koruyucu donma).
+      if(camFrozen){
         if(d.mixer) d.mixer.update(0);
         if(d.flashT>0){ d.flashT=Math.max(0,d.flashT-dt); if(d.flashT<=0) restoreZombieFlash(d); }
-        if(d.dead){ d.deathT+=0; }
         continue;
       }
-      if(d.mixer) d.mixer.update(dt);
+      if(d.mixer) d.mixer.update(zDt);
       if(d.flashT>0){
         d.flashT-=dt;
         if(d.flashT<=0) restoreZombieFlash(d);
@@ -3193,8 +3615,6 @@
         continue;
       }
       if(d.hit) continue;
-      // Bullet-Cam sirasinda ongorulen hedef donuk kalir (tahmin = gorsel carpma noktasi).
-      if(bulletCam && bulletCam.active && bulletCam.hit && bulletCam.hit.target===tg) continue;
       if(d.stunT>0){
         d.stunT-=dt;
         if(d.stunT<=0 && d.resumeAction){
@@ -3205,16 +3625,14 @@
         continue;
       }
       if(chapterEnding) continue;
-      // Bonus yatay gecen Altin Zombi: soldan saga yurur, disari cikinca cezasiz kaybolur.
       if(d.crossing){
-        const sp=(d.walkSpeed||2.6)*dt*(d.crossDir||1);
+        const sp=(d.walkSpeed||2.6)*zDt*(d.crossDir||1);
         tg.userData.lastDx=sp;
         tg.position.x+=sp;
         tg.rotation.y=(d.crossDir||1)>0?Math.PI/2:-Math.PI/2;
         if(tg.position.x>8.2 || tg.position.x<-8.2){ d.dead=true; d.hit=true; tg.visible=false; }
         continue;
       }
-      // Atanmis sivil hedefine gercek yurume (Walk/Run, yon lerp)
       let civ=d.civ;
       if(!civ || civ.userData.hit || !civ.parent){
         civ=null;
@@ -3222,16 +3640,17 @@
         d.civ=civ;
       }
       if(!civ) continue;
-      const gx=(d.goalX!==undefined)?d.goalX:civ.position.x, gz=(d.goalZ!==undefined)?d.goalZ:civ.position.z;
+      const gx=(d.escort || currentModeType==='escort')?civ.position.x:((d.goalX!==undefined)?d.goalX:civ.position.x);
+      const gz=(d.escort || currentModeType==='escort')?civ.position.z:((d.goalZ!==undefined)?d.goalZ:civ.position.z);
       const dx=gx-tg.position.x, dz=gz-tg.position.z;
       const gdist=Math.hypot(dx,dz);
       if(gdist>0.02){
         const speed=d.walkSpeed||0.9;
-        const step=Math.min(speed*dt, gdist);
+        const step=Math.min(speed*zDt, gdist);
         tg.position.x+=dx/gdist*step;
         tg.position.z+=dz/gdist*step;
         const targetYaw=Math.atan2(dx,dz);
-        const k=dt>0?Math.min(1,dt*5.5):1;
+        const k=zDt>0?Math.min(1,zDt*5.5):1;
         tg.rotation.y=lerpAngle(tg.rotation.y,targetYaw,k);
       }
     }
@@ -3585,6 +4004,23 @@
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
       targets.forEach(t=>{ if(t.userData && t.userData.tubeLamp){ t.userData.tubeLamp.material.color.setHex(blink?0xffcc00:0xff3333); } });
+      // Gece simsek / yumusak elektrik kesintisi efekti (asla zifiri karanlik degil).
+      if(currentLightning && currentTheme==='night' && lightningFlashEl){
+        lightningTimer-=dt;
+        if(lightningTimer<=0){
+          lightningTimer=5.5+Math.random()*5;
+          lightningFlashT=0.22;
+        }
+        if(lightningFlashT>0){
+          lightningFlashT=Math.max(0,lightningFlashT-dt);
+          const lf=(lightningFlashT>0.12)?1:0.35;
+          lightningFlashEl.style.opacity=String(lf*0.55);
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.35+0.55*lf; });
+        } else {
+          lightningFlashEl.style.opacity='0';
+          nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.85; });
+        }
+      }
       updateHUD();
       // Bolum sonu kontrolu: once Bullet-Cam ve havadaki mermi bitsin.
       const camNow=!!(bulletCam && bulletCam.active);
@@ -3624,10 +4060,10 @@
   loop();
 
   btnPlayEl.addEventListener('click',()=>{ startChapter(parseInt(btnPlayEl.dataset.chapter||'1',10)||1); });
-  btnFreshEl.addEventListener('click',()=>{ startChapter(1); });
-  btnNextEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter+1); });
+  btnFreshEl.addEventListener('click',()=>{ resetUpgrades(); startChapter(1); });
+  btnNextEl.addEventListener('click',()=>{ sfxClick(); openUpgradeScreen(); });
   btnRetryEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter); });
-  btnRestartEl.addEventListener('click',()=>{ sfxClick(); startChapter(1); });
+  btnRestartEl.addEventListener('click',()=>{ sfxClick(); resetUpgrades(); startChapter(1); });
   document.getElementById('btnMenu').addEventListener('click',goMenu);
   function handleResize(){
     camera.aspect=window.innerWidth/window.innerHeight;
