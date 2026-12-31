@@ -26,7 +26,7 @@ https://furkanpatlar.github.io/762mermi/
 Keys: 762mermi_best_chapter, 762mermi_best_score, 762mermi_achievements, 762mermi_upgrades, 762mermi_muted, 762mermi_firstShotDone, lang.
 
 ## Credits
-License.txt: "Ultimate Platformer Pack by @Quaternius" — CC0 1.0 Universal (Public Domain Dedication). Commercial use allowed, modification allowed, attribution not required but credited here.
+License.txt: "@Quaternius (CC0 1.0)" — CC0 1.0 Universal (Public Domain Dedication). Commercial use allowed, modification allowed, attribution not required but credited here.
 
 ## Asset kit
 The raw "Zombie Apocalypse Kit - March 2024/" asset kit is NOT included in the distribution; only the built index.html is shipped.
