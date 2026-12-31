@@ -83,14 +83,27 @@
   .record { color:var(--gold); font-weight:700; margin:14px 0; }
   .endBtns { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .popup { position:fixed; pointer-events:none; z-index:7; font-weight:900; font-size:20px; color:#ff5a66; text-shadow:0 0 6px #000; transition:transform .9s ease-out, opacity .9s ease-out; }
+  .hudBox .val.green { color:#7cff8a; }
+  #chapterBanner { position:fixed; left:50%; top:18%; transform:translate(-50%,0); z-index:8; pointer-events:none; opacity:0; padding:10px 26px; background:rgba(10,10,12,0.74); border-top:2px solid var(--gold); border-bottom:2px solid var(--gold); color:#fff; font-weight:900; font-size:clamp(16px,4.5vw,34px); letter-spacing:2px; text-shadow:0 2px 6px #000; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+  #chapterBanner.show { animation:bannerIn 1.25s ease-out forwards; }
+  @keyframes bannerIn { 0% { opacity:0; transform:translate(-50%,12px) scale(0.96); } 14% { opacity:1; transform:translate(-50%,0) scale(1); } 72% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-10px); } }
+  #redFlash { position:fixed; inset:0; z-index:11; pointer-events:none; opacity:0; background:radial-gradient(circle at center, rgba(255,40,40,0.35) 0%, rgba(200,0,0,0.8) 100%); transition:opacity .12s; }
+  #redFlash.on { opacity:1; }
+  #endScreen h2.win { color:#7cff8a; }
+  #endScreen h2.lose { color:var(--red2); }
+  .stars { color:var(--gold); font-size:clamp(30px,8vw,54px); letter-spacing:6px; margin-bottom:4px; text-shadow:0 2px 8px rgba(0,0,0,0.6); }
+  .endBtns .menuBtn { width:auto; min-width:170px; padding:12px 20px; margin:0; }
   @media (max-width: 640px) {
     .hudTop { gap:4px; font-size:11px; }
-    .hudBox { flex:1 1 0; min-width:0; padding:5px 3px; text-align:center; }
-    .hudBox .label { font-size:8px; letter-spacing:0.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .hudBox .val { font-size:clamp(12px,3.3vw,16px); margin-top:1px; white-space:nowrap; }
+    .hudBox { flex:1 1 0; min-width:0; padding:5px 2px; text-align:center; }
+    .hudBox .label { font-size:8px; letter-spacing:0.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hudBox .val { font-size:clamp(11px,3vw,15px); margin-top:1px; white-space:nowrap; }
   }
   @media (max-height: 480px) {
     #menu, #endScreen { justify-content:flex-start; }
+    .stars { font-size:28px; letter-spacing:4px; margin-bottom:0; }
+    .endBtns .menuBtn { min-width:140px; padding:10px 14px; margin:0; }
+    #chapterBanner { top:12%; padding:6px 18px; }
     #menu { padding-top:calc(8px + var(--sat)); }
     .logo .a { font-size:clamp(38px,13vh,72px); }
     .logo .b { font-size:clamp(20px,7vh,38px); }
@@ -115,19 +128,19 @@
 <canvas id="gameCanvas"></canvas>
 <div id="menu">
   <div class="logo"><span class="a">7.62</span><span class="b">mermi</span></div>
-  <div class="subtitle">Nefesini tut, 7.62'yi gönder.</div>
+  <div class="subtitle">Sivili Koru · Nefesini tut, 7.62'yi gönder.</div>
   <div id="loadBox"><div id="loadText">Modeller yükleniyor... 0/10</div><div class="loadTrack"><div id="loadFill"></div></div></div>
-  <button class="menuBtn primary" id="btnClassic" disabled>Oyna (Klasik - 10 Mermi)</button>
-  <button class="menuBtn" id="btnTimed" disabled>Zaman Yarışı (60sn)</button>
-  <div class="bests">Klasik en iyi: <b id="bestClassic">0</b><br>Zaman Yarışı en iyi: <b id="bestTimed">0</b></div>
-  <div class="hint">Basılı tut = dürbün + nişan. ~0.4 sn sabit kalınca ODAK (nefes) halkası dolar. Bırak = ateş. İPTAL alanına sürükle / sağ tık = ateş etmeden kapat.</div>
+  <button class="menuBtn primary" id="btnPlay" disabled>OYNA · BÖLÜM 1</button>
+  <button class="menuBtn hidden" id="btnFresh" disabled>BAŞTAN BAŞLA</button>
+  <div class="bests">En yüksek bölüm: <b id="bestChapter">0</b><br>En yüksek skor: <b id="bestScore">0</b></div>
+  <div class="hint">Kırmızı halkalı zombileri vur, yeşil halkalı sivillere ateş etme. Basılı tut = dürbün, bırak = ateş. Kafadan vuruş +1 mermi.</div>
 </div>
 <div id="hud" class="hidden">
   <div class="hudTop">
-    <div class="hudBox"><div class="label">Puan</div><div class="val red" id="scoreVal">0</div></div>
-    <div class="hudBox"><div class="label" id="modeLabel">Mermi</div><div class="val" id="ammoVal">10</div></div>
-    <div class="hudBox"><div class="label">Kombo</div><div class="val gold" id="comboVal">x1</div></div>
-    <div class="hudBox"><div class="label">Mesafe</div><div class="val" id="distVal">--</div></div>
+    <div class="hudBox"><div class="label">Bölüm</div><div class="val" id="chapterVal">1</div></div>
+    <div class="hudBox"><div class="label">Zombi</div><div class="val red" id="zombieVal">0</div></div>
+    <div class="hudBox"><div class="label">Mermi</div><div class="val gold" id="ammoVal">0</div></div>
+    <div class="hudBox"><div class="label">Puan</div><div class="val" id="scoreVal">0</div></div>
     <div class="hudBox"><div class="label">Rüzgar</div><div class="val" id="windVal">0 m/s</div></div>
   </div>
   <div class="hudCenter">
@@ -141,20 +154,23 @@
 <div id="cineBarBottom"></div>
 <div id="cineSkip">DOKUN = GEÇ</div>
 <div id="hitmarker"></div>
+<div id="chapterBanner"></div>
+<div id="redFlash"></div>
 <div id="endScreen" class="hidden">
-  <h2>Oyun Bitti</h2>
+  <div class="stars hidden" id="stars">★★★</div>
+  <h2 id="endTitle">BÖLÜM 1 TEMİZLENDİ!</h2>
   <div class="summary">
-    <div class="row"><span>Mod</span><span id="endMode">-</span></div>
+    <div class="row"><span>Bölüm</span><span id="endChapter">1</span></div>
     <div class="row"><span>Puan</span><span id="endScore">0</span></div>
-    <div class="row"><span>İsabet</span><span id="endHits">0</span></div>
-    <div class="row"><span>Kaçan</span><span id="endMiss">0</span></div>
-    <div class="row"><span>İsabet %</span><span id="endAcc">0%</span></div>
-    <div class="row"><span>En iyi kombo</span><span id="endCombo">0</span></div>
+    <div class="row"><span>Headshot</span><span id="endHeads">0</span></div>
+    <div class="row" id="endAmmoRow"><span>Kalan Mermi</span><span id="endAmmo">0</span></div>
   </div>
   <div class="record hidden" id="newRecord">YENİ REKOR!</div>
   <div class="endBtns">
-    <button class="menuBtn primary" id="btnReplay">Tekrar Oyna</button>
-    <button class="menuBtn" id="btnMenu">Menü</button>
+    <button class="menuBtn primary" id="btnNext">SONRAKİ BÖLÜM</button>
+    <button class="menuBtn primary hidden" id="btnRetry">TEKRAR DENE</button>
+    <button class="menuBtn hidden" id="btnRestart">BAŞTAN BAŞLA</button>
+    <button class="menuBtn" id="btnMenu">MENÜ</button>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -366,10 +382,11 @@
   muzzleFlash.visible=false;
   scene.add(muzzleFlash);
 
-  let gameMode='classic';
-  let bulletsLeft=10, timeLeft=60;
+  let gameMode='protect';
+  let bulletsLeft=0;
   let score=0, combo=0, bestCombo=0, comboMult=1;
-  let hits=0, misses=0;
+  let hits=0, misses=0, headshots=0;
+  let chapter=1, chapterEnding=false, pendingLose=null, zombieTotal=0, currentStars=0;
   let targets=[], bullets=[], particles=[], ragdollParts=[], gibs=[];
   const MAX_GIBS=80, GRAVITY=14, ZERO_DIST=25, RAGDOLL_GRAVITY=26, RAGDOLL_FRICTION=18, RAGDOLL_BOUNCE=0.16;
   let playerChar=null, playerCharLoaded=false;
@@ -401,20 +418,45 @@
   const hitmarkerEl=document.getElementById('hitmarker');
   const scoreVal=document.getElementById('scoreVal');
   const ammoVal=document.getElementById('ammoVal');
-  const comboVal=document.getElementById('comboVal');
-  const distVal=document.getElementById('distVal');
   const windVal=document.getElementById('windVal');
-  const modeLabel=document.getElementById('modeLabel');
+  const chapterVal=document.getElementById('chapterVal');
+  const zombieVal=document.getElementById('zombieVal');
   const focusFg=document.getElementById('focusFg');
   const focusSvg=document.getElementById('focusSvg');
-  const bestClassicEl=document.getElementById('bestClassic');
-  const bestTimedEl=document.getElementById('bestTimed');
+  const bestChapterEl=document.getElementById('bestChapter');
+  const bestScoreEl=document.getElementById('bestScore');
+  const bannerEl=document.getElementById('chapterBanner');
+  const redFlashEl=document.getElementById('redFlash');
+  const endTitleEl=document.getElementById('endTitle');
+  const endChapterEl=document.getElementById('endChapter');
+  const endScoreEl=document.getElementById('endScore');
+  const endHeadsEl=document.getElementById('endHeads');
+  const endAmmoEl=document.getElementById('endAmmo');
+  const endAmmoRowEl=document.getElementById('endAmmoRow');
+  const starsEl=document.getElementById('stars');
+  const newRecordEl=document.getElementById('newRecord');
+  const btnPlayEl=document.getElementById('btnPlay');
+  const btnFreshEl=document.getElementById('btnFresh');
+  const btnNextEl=document.getElementById('btnNext');
+  const btnRetryEl=document.getElementById('btnRetry');
+  const btnRestartEl=document.getElementById('btnRestart');
 
   function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-  function loadBests(){ bestClassicEl.textContent=storeGet('762mermi_best_classic')||'0'; bestTimedEl.textContent=storeGet('762mermi_best_timed')||'0'; }
-  loadBests();
-
+  function refreshBests(){
+    const bc=parseInt(storeGet('762mermi_best_chapter')||'0',10)||0;
+    const bs=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
+    if(bestChapterEl) bestChapterEl.textContent=bc>0?bc:'0';
+    if(bestScoreEl) bestScoreEl.textContent=bs;
+    const nextChapter=Math.max(1,bc+1);
+    if(btnPlayEl){
+      btnPlayEl.textContent=bc>=1?('DEVAM ET · BÖLÜM '+nextChapter):'OYNA · BÖLÜM 1';
+      btnPlayEl.dataset.chapter=String(nextChapter);
+    }
+    if(btnFreshEl){ if(bc>=1) btnFreshEl.classList.remove('hidden'); else btnFreshEl.classList.add('hidden'); }
+  }
+  refreshBests();
+  window._mode='menu';
   // Ilk acilis yukleme kapisi: 8 karakter + playerChar + tufek (10 birim) hazir olmadan Oyna kilitli.
   const LOAD_TOTAL=10;
   let loadDone=0, assetsReady=false;
@@ -428,9 +470,9 @@
     if(loadDone>=LOAD_TOTAL && !assetsReady){
       assetsReady=true;
       if(loadBoxEl) loadBoxEl.classList.add('ready');
-      const b1=document.getElementById('btnClassic'), b2=document.getElementById('btnTimed');
-      if(b1) b1.disabled=false;
-      if(b2) b2.disabled=false;
+      if(btnPlayEl) btnPlayEl.disabled=false;
+      if(btnFreshEl) btnFreshEl.disabled=false;
+      refreshBests();
       console.log('ASSETS READY:', loadDone+'/'+LOAD_TOTAL);
     }
   }
@@ -589,7 +631,7 @@
     g.position.set(x,y,z);
     const value=moving?220:180;
     const radius=0.42;
-    g.userData={type:'enemy',baseX:x,baseY:y,baseZ:z,moving:!!moving,hit:false,value,radius,phase:Math.random()*Math.PI*2,speed:0.5+Math.random()*0.5,range:2+Math.random()*2,aimY:0.9,dead:false,deathT:0,breath:Math.random()*Math.PI*2,body:body,armL:armL,armR:armR,legL:legL,legR:legR,headBone:head,neckBone:neck,headOffset:null,headRadius:0.22,headRadiusBase:0.22,fallbackHead:false,hitH:1.9,hitW:0.95,hitD:0.9};
+    g.userData={type:'enemy',baseX:x,baseY:y,baseZ:z,moving:!!moving,hit:false,value,radius,phase:Math.random()*Math.PI*2,speed:0.5+Math.random()*0.5,range:2+Math.random()*2,aimY:0.9,dead:false,deathT:0,breath:Math.random()*Math.PI*2,body:body,armL:armL,armR:armR,legL:legL,legR:legR,headBone:head,neckBone:neck,headOffset:null,headRadius:0.22,headRadiusBase:0.22,fallbackHead:false,hitH:1.9,hitW:0.95,hitD:0.9,role:'enemy',fast:false,gold:false,hp:1,maxHp:1,walkSpeed:0.9,stunT:0,flashT:0,civ:null,ring:null,ringMat:null,ownedMats:null,baseEmissive:null,mixer:null,action:null};
     scene.add(g); targets.push(g); return g;
   }
 
@@ -1005,31 +1047,92 @@
     targets.forEach(function(t,i){
       const wp=new THREE.Vector3(); t.getWorldPosition(wp);
       const d=camera.position.distanceTo(wp);
-      if(d<12) console.error('YAKIN HEDEF:', i, t.userData.name||t.userData.type, 'mesafe', d.toFixed(2)+'m');
+      if(d<12) console.warn('YAKIN HEDEF:', i, t.userData.name||t.userData.type, 'mesafe', d.toFixed(2)+'m');
     });
+  }
+
+  // --- Sivili Koru: rol isaretleri (halka + hafif sprite ikonlar) ve animasyon yardimcilari ---
+  const RING_GEO=new THREE.RingGeometry(0.58,0.70,26);
+  function makeUnitIcon(kind){
+    const c=document.createElement('canvas'); c.width=64; c.height=64;
+    const g=c.getContext('2d');
+    if(kind==='shield'){
+      g.clearRect(0,0,64,64);
+      g.beginPath(); g.moveTo(32,5); g.lineTo(56,13); g.quadraticCurveTo(55,40,32,59); g.quadraticCurveTo(9,40,8,13); g.closePath();
+      g.fillStyle='#1fe3a2'; g.fill(); g.lineWidth=4; g.strokeStyle='#075e49'; g.stroke();
+      g.fillStyle='#ffffff'; g.fillRect(28,17,8,26); g.fillRect(19,26,26,8);
+    } else {
+      g.clearRect(0,0,64,64);
+      g.beginPath(); g.arc(32,32,28,0,Math.PI*2); g.fillStyle='#e63946'; g.fill();
+      g.lineWidth=4; g.strokeStyle='#ffd23f'; g.stroke();
+      g.fillStyle='#fff7c2'; g.fillRect(28,13,8,24); g.beginPath(); g.arc(32,46,5,0,Math.PI*2); g.fill();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  const shieldTex=makeUnitIcon('shield');
+  const dangerTex=makeUnitIcon('danger');
+  function makeRingMat(color){ return new THREE.MeshBasicMaterial({color:color,side:THREE.DoubleSide,transparent:true,opacity:0.9,depthWrite:false}); }
+  function makeSprite(tex,size,y){
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    s.scale.set(size,size,1); s.position.set(0,y,0);
+    return s;
+  }
+  function setUnitClip(wrapper,clipName){
+    const d=wrapper.userData||{};
+    if(!d.mixer) return false;
+    const anims=gltfAnims[d.name]||[];
+    const clip=anims.find(a=>a.name===clipName) || pickClip(anims,[clipName]);
+    if(!clip) return false;
+    if(d.action && d.action.getClip()===clip) return true;
+    if(d.action) d.action.fadeOut(0.18);
+    const act=d.mixer.clipAction(clip);
+    act.reset(); act.setLoop(THREE.LoopRepeat,Infinity); act.fadeIn(0.18); act.play();
+    d.action=act; d.clipName=clip.name;
+    return true;
+  }
+  function playZombieHitReact(wrapper){
+    const d=wrapper.userData||{};
+    if(!d.mixer) return;
+    const anims=gltfAnims[d.name]||[];
+    const clip=anims.find(a=>/^hitreact$/i.test(a.name));
+    if(!clip) return;
+    if(d.action) d.action.fadeOut(0.08);
+    const act=d.mixer.clipAction(clip);
+    act.reset(); act.setLoop(THREE.LoopOnce,1); act.clampWhenFinished=false; act.fadeIn(0.08); act.play();
+    d.hitAction=act; d.resumeAction=true;
+  }
+  function hideCivWeapon(root){
+    const hidden=[];
+    root.traverse(o=>{
+      if(!o.isMesh) return;
+      let p=o, weapon=false;
+      while(p && p!==root){
+        const nm=p.name||'';
+        if(/knife|bat|guitar|pistol|smg|rifle|shotgun|axe|spear|weapon/i.test(nm)){ weapon=true; break; }
+        p=p.parent;
+      }
+      if(weapon){ o.visible=false; hidden.push(o.name||'?'); }
+    });
+    if(hidden.length) console.log('Sivil silah gizlendi:', hidden.join(', '));
   }
 
   function spawnGltfChar(key, x, z, opts){
     opts=opts||{};
     const template=gltfTemplates[key];
-    if(!template) return false;
+    if(!template) return null;
+    const role=opts.role||'enemy';
+    const isCiv=role==='civilian';
     const wrapper=cloneHierarchy(template);
     wrapper.position.set(x,0,z);
-    wrapper.rotation.y=opts.rotationY!==undefined ? opts.rotationY : 0;
-    const value=opts.value||100;
-    const moving=!!opts.moving;
-    const radius=opts.radius||0.5;
-    const aimY=opts.aimY||0.9;
-    const range=opts.range||2.5;
     const model=wrapper.children[0]||null;
     // full-body hitbox from normalized GLTF size
     const hitH=Math.max(1.6, template.userData.baseHeight||2.2);
     let hitW=Math.max(0.9, Math.min(1.25, template.userData.baseWidth||0.95));
     if(key==='zombieChubby') hitW=Math.max(1.35, hitW*1.25);
     const hitD=Math.max(0.8, Math.min(1.4, template.userData.baseDepth||0.85));
-    // real skeleton head bone + neck bone
+    // real skeleton head bone + neck bone (kafa/govde ayrimi)
     const info=HEAD_INFO[key]||null;
-    let headBone=null, neckBone=null, headOffset=null;
+    let headBone=null, neckBone=null;
     wrapper.traverse(o=>{
       if(!o.isBone) return;
       if(/^head$/i.test(o.name||'')) headBone=o;
@@ -1044,131 +1147,363 @@
       headOffX=(info.ox||0)*heightScale;
       headOffZ=(info.oz||0)*heightScale;
     }
-    // base ring/pedestal (visual only)
-    const ring=new THREE.Mesh(new THREE.RingGeometry(0.6,0.75,24),new THREE.MeshBasicMaterial({color:0xff5a66,side:THREE.DoubleSide}));
-    ring.rotation.x=-Math.PI/2; ring.position.set(0,0.02,0); wrapper.add(ring);
-    // animation mixer for this clone
+    if(isCiv) hideCivWeapon(wrapper);
+    // zemin halkasi: zombi kirmizi, altin zombi sari, sivil yesil/turkuaz
+    const ringColor=isCiv?0x22e6a8:(opts.gold?0xffd23f:0xff3b47);
+    const ringMat=makeRingMat(ringColor);
+    const ring=new THREE.Mesh(RING_GEO,ringMat);
+    ring.rotation.x=-Math.PI/2; ring.position.set(0,0.03,0);
+    ring.scale.setScalar(isCiv?1.0:Math.max(0.82, Math.min(1.12, hitW*0.85)));
+    wrapper.add(ring);
+    // rol isaretleri (hafif sprite)
+    let shield=null, danger=null;
+    if(isCiv){
+      shield=makeSprite(shieldTex,0.6,hitH+0.42);
+      wrapper.add(shield);
+      danger=makeSprite(dangerTex,0.66,hitH+0.46);
+      danger.visible=false;
+      wrapper.add(danger);
+    }
+    // animasyon: siviller Idle/Wave/Duck, zombiler Walk (hizli: Run)
     const anims=gltfAnims[key]||[];
-    const isHuman=/^(lis|matt|sam|shaun)$/.test(key);
-    let clip=null, slowStatic=false;
-    if(isHuman){
-      clip=pickClip(anims, moving?['Walk_Gun','Run_Gun','Walk','Run']:['Idle_Gun','Idle']);
-      if(!moving && (!clip || !/idle/i.test(clip.name||''))){
-        const w=pickClip(anims,['Walk_Gun','Walk']); if(w){ clip=w; slowStatic=true; }
-      }
+    let clip=null, timeScale=1;
+    const fast=!!opts.fast;
+    const speed=isCiv?0:(opts.speed||1.0);
+    if(isCiv){
+      const want=opts.clip||'Idle';
+      clip=anims.find(a=>a.name===want) || pickClip(anims,['Idle','Wave']);
     } else {
-      clip=pickClip(anims, moving?['Walk','Run_Arms','Run','Crawl']:['Idle','Idle_Attack','Walk']);
-      if(!moving && clip && !/idle/i.test(clip.name||'')) slowStatic=true;
+      clip=fast?(pickClip(anims,['Run','Run_Arms','Walk'])):(pickClip(anims,['Walk','Run','Idle']));
+      timeScale=fast?Math.max(0.7,Math.min(1.5,speed/2.6)):Math.max(0.6,Math.min(1.6,speed/1.25));
     }
     let mixer=null, action=null;
     if(THREE.AnimationMixer && clip){
       mixer=new THREE.AnimationMixer(wrapper);
       action=mixer.clipAction(clip);
+      action.setLoop(THREE.LoopRepeat,Infinity);
+      action.timeScale=timeScale;
       action.play();
-      if(moving) action.timeScale=0.8;
-      else if(slowStatic) action.timeScale=0.2;
-      mixer.update(Math.random()*1.2);
+      mixer.update(Math.random()*0.8);
     }
-    wrapper.userData={type:opts.type||'enemy', name:key, baseX:x, baseY:0, baseZ:z, moving:moving, hit:false, value:value, radius:radius, phase:Math.random()*Math.PI*2, speed:0.5+Math.random()*0.5, range:range, aimY:aimY, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:wrapper, model:model, modelBaseY:model?model.position.y:0, hitH:hitH, hitW:hitW, hitD:hitD, mixer:mixer, action:action, clipName:clip?clip.name:'', slowStatic:slowStatic, isHuman:isHuman, walkRef:isHuman?1.55:1.25, prevX:x, lastDx:0, headBone:headBone, neckBone:neckBone, headOffset:headOffset, headRadius:headRadius, headShift:headShift, headOffX:headOffX, headOffZ:headOffZ, fallbackHead:!headBone && !!info};
+    // ozel materyaller: altin zombi parlamasi ve tank vurus flasi (diger kopyalari etkilemez)
+    const hp=isCiv?1:Math.max(1, opts.hp||1);
+    let ownedMats=null, baseEmissive=null;
+    if(opts.gold || hp>1){
+      ownedMats=[]; baseEmissive=[];
+      if(model) model.traverse(o=>{
+        if(!o.isMesh || !o.material) return;
+        const arr=Array.isArray(o.material)?o.material:[o.material];
+        const cloned=arr.map(m=>m.clone());
+        o.material=Array.isArray(o.material)?cloned:cloned[0];
+        cloned.forEach(m=>{
+          ownedMats.push(m);
+          baseEmissive.push((m.emissive && m.emissive.isColor)?m.emissive.getHex():null);
+          if(opts.gold){
+            if(m.color && m.color.isColor) m.color.setHex(0xf2c14e);
+            if(m.emissive && m.emissive.isColor) m.emissive.setHex(0x4a3200);
+          }
+        });
+      });
+    }
+    const yaw0=(opts.yaw!==undefined)?opts.yaw:0;
+    wrapper.rotation.y=yaw0;
+    wrapper.userData={
+      type:isCiv?'civilian':'enemy', role:role, name:key, baseX:x, baseY:0, baseZ:z, moving:false, hit:false,
+      value:isCiv?0:(opts.value||(opts.gold?500:180)), radius:0.5, phase:Math.random()*Math.PI*2, speed:speed, range:0,
+      aimY:0.9, dead:false, deathT:0, breath:Math.random()*Math.PI*2, body:wrapper, model:model,
+      modelBaseY:model?model.position.y:0, hitH:hitH, hitW:hitW, hitD:hitD, mixer:mixer, action:action,
+      clipName:clip?clip.name:'', slowStatic:false, isHuman:isCiv, walkRef:1.25, prevX:x, lastDx:0,
+      headBone:headBone, neckBone:neckBone, headOffset:null, headRadius:headRadius, headShift:headShift,
+      headOffX:headOffX, headOffZ:headOffZ, fallbackHead:!headBone && !!info,
+      // rol alanlari
+      fast:fast, gold:!!opts.gold, hp:hp, maxHp:hp, walkSpeed:speed, stunT:0, flashT:0,
+      civ:opts.civ||null, ring:ring, ringMat:ringMat, shield:shield, danger:danger,
+      ownedMats:ownedMats, baseEmissive:baseEmissive, normalClip:clip?clip.name:'Idle', threat:false,
+      hitAction:null, resumeAction:false,
+      goalX:(opts.goalX!==undefined?opts.goalX:x), goalZ:(opts.goalZ!==undefined?opts.goalZ:z)
+    };
     scene.add(wrapper); targets.push(wrapper);
     wrapper.updateMatrixWorld(true);
     let neckLimit=null;
     if(neckBone){ const np=new THREE.Vector3(); neckBone.getWorldPosition(np); neckLimit=np.y+HEAD_NECK_MARGIN; }
-    console.log('Hitbox:', key, 'kafaKemigi='+(headBone?headBone.name:'YOK (ust govde yedegi)'), 'kafaYaricapi='+headRadius.toFixed(3)+'m', 'kafaKaymasi='+headShift.toFixed(3)+'m', 'boyunSiniri='+(neckLimit!==null?neckLimit.toFixed(3)+'m':'YOK'), 'hitH='+hitH.toFixed(3), 'klip='+(clip?clip.name:'yok')+(slowStatic?' (yavas)':''));
-    return true;
+    console.log('Hitbox:', key, 'rol='+role+(opts.gold?'/ALTIN':'')+(hp>1?'/TANK hp='+hp:''), 'kafaKemigi='+(headBone?headBone.name:'YOK (ust govde yedegi)'), 'kafaYaricapi='+headRadius.toFixed(3)+'m', 'kafaKaymasi='+headShift.toFixed(3)+'m', 'boyunSiniri='+(neckLimit!==null?neckLimit.toFixed(3)+'m':'YOK'), 'hitH='+hitH.toFixed(3), 'klip='+(clip?clip.name:'yok'));
+    return wrapper;
   }
-  function spawnTargets(){
-    targets.forEach(t=>scene.remove(t)); targets=[];
-    // 9 targets: z -14..-33, x -12..+10, minimum 3.5m apart; GLTF characters with procedural fallback
-    const spots=[
-      {x:-11,z:-16},{x:-7,z:-22},{x:-12,z:-29},
-      {x:-3,z:-15},{x:0,z:-21},{x:3,z:-27},
-      {x:7,z:-14},{x:10,z:-20},{x:6,z:-33}
+
+  // --- Bolum / dalga sistemi ---
+  function chapterPlan(n){
+    const base=[
+      { title:'SİVİLİ KORU', civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, wind:0.3, ammo:7 },
+      { title:'SİVİLİ KORU', civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:1, wind:0.9, ammo:6 },
+      { title:'SİVİLİ KORU', civ:['lis','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm'},{type:'zombieRibcage'},{type:'zombieBasic'},{type:'zombieChubby'}], barrels:2, wind:1.5, ammo:7 },
+      { title:'SİVİLİ KORU', civ:['sam','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',fast:true},{type:'zombieBasic'},{type:'zombieChubby'},{type:'zombieRibcage'},{type:'zombieArm',fast:true}], barrels:2, wind:2.0, ammo:8 },
+      { title:'SİVİLİ KORU', civ:['lis','sam','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage',fast:true},{type:'zombieChubby'},{type:'zombieBasic',fast:true},{type:'zombieArm'},{type:'zombieRibcage'},{type:'zombieChubby'}], barrels:2, wind:2.6, ammo:10 }
     ];
-    const keys=['zombieRibcage','zombieBasic','zombieArm','zombieChubby','lis','matt','sam','shaun','zombieChubby'];
-    for(let i=0;i<keys.length;i++){
-      const x=spots[i].x; const z=spots[i].z;
-      const moving = (i%2===1);
-      const val = (keys[i]==='zombieChubby' && i===8)?500:(moving?200:120);
-      if(!spawnGltfChar(keys[i], x, z, {moving:moving,value:val,radius:0.5,range:1.5})) makeEnemy(x,0,z,moving);
+    if(n<=base.length){
+      const p=base[n-1];
+      const zs=p.zombies.map(z=>({type:z.type,fast:!!z.fast,gold:false}));
+      // Bolum 4+: altin zombi sansi
+      if(n>=4 && Math.random()<0.55){
+        const cand=[];
+        for(let i=0;i<zs.length;i++){ if(zs[i].type!=='zombieChubby') cand.push(i); }
+        if(cand.length){ const gi=cand[Math.floor(Math.random()*cand.length)]; zs[gi].gold=true; zs[gi].fast=false; }
+      }
+      return {title:p.title, civ:p.civ.slice(), zombies:zs, barrels:p.barrels, wind:p.wind, ammo:p.ammo};
     }
-    makeBarrel(4,0,-18);
-    makeBarrel(-5,0,-31);
+    // Sonsuz artan dalga formulu (bolum 6+)
+    const extra=n-base.length;
+    const count=Math.min(14, 8+extra);
+    const types=['zombieBasic','zombieArm','zombieRibcage','zombieChubby'];
+    const zs=[];
+    for(let i=0;i<count;i++){
+      const t=types[i%types.length];
+      zs.push({type:t, fast:(t!=='zombieChubby') && (i%3===1), gold:false});
+    }
+    if(!zs.some(z=>z.type==='zombieChubby')) zs.push({type:'zombieChubby',fast:false,gold:false});
+    const goldChance=Math.min(0.85, 0.4+extra*0.08);
+    if(Math.random()<goldChance){
+      const cand=[];
+      for(let i=0;i<zs.length;i++){ if(zs[i].type!=='zombieChubby') cand.push(i); }
+      if(cand.length){ const gi=cand[Math.floor(Math.random()*cand.length)]; zs[gi].gold=true; zs[gi].fast=false; }
+    }
+    return {title:'SİVİLİ KORU', civ:['lis','sam','shaun'], zombies:zs, barrels:2, wind:Math.min(4.5, 2.6+extra*0.25), ammo:Math.min(14, 10+Math.floor((n-5)*0.5))};
+  }
+  const CIV_POS_1=[{x:0.8,z:-12.5}];
+  const CIV_POS_2=[{x:-2.6,z:-12.5},{x:2.9,z:-15.0}];
+  const CIV_POS_3=[{x:-4.0,z:-13.0},{x:0.6,z:-11.5},{x:4.2,z:-14.5}];
+  const ZOMBIE_SPAWNS=[[-4.5,-31],[4.3,-30],[0.2,-33],[-2.6,-35],[2.8,-34],[-5.2,-36],[5.2,-27],[-1.2,-29],[1.4,-31],[-3.6,-27],[3.8,-37],[0,-37],[-4.8,-29],[4.8,-35]];
+  const SPAWN_POOL=(function(){
+    const xs=[-5.2,-3.8,-2.4,-1.0,0.4,1.8,3.2,4.6,5.4];
+    const zs=[-27.5,-31,-34.5,-37.5];
+    const out=[];
+    for(let r=0;r<zs.length;r++) for(let c=0;c<xs.length;c++) out.push([xs[c],zs[r]]);
+    return out;
+  })();
+  const BARREL_SPOTS=[[0.6,-24.5],[-2.2,-26.5],[3.0,-28],[-4.0,-25],[0,-30]];
+
+  function spawnChapter(plan){
+    targets.forEach(t=>scene.remove(t)); targets=[];
+    // Siviller: yalnizca Lis, Sam, Shaun (Matt playerChar oldugu icin sivil spawn olmaz)
+    const safeKeys=(plan.civ||[]).filter(k=>k==='lis'||k==='sam'||k==='shaun');
+    if(!safeKeys.length) safeKeys.push('lis');
+    const civPos=safeKeys.length===1?CIV_POS_1:(safeKeys.length===2?CIV_POS_2:CIV_POS_3);
+    const civs=[];
+    for(let i=0;i<safeKeys.length;i++){
+      const c=spawnGltfChar(safeKeys[i], civPos[i].x, civPos[i].z, {role:'civilian', yaw:0, clip:(i%2===1?'Wave':'Idle')});
+      if(c) civs.push(c); else console.warn('Sivil modeli yok:', safeKeys[i]);
+    }
+    // Zombiler: atanmis sivil hedefine gercek yurume. Sivillerin tam arkasina dusmeyen
+    // spawn noktalari secilir; hedef noktasi sivilin 1.3 m yaninda (fan) olur ki zombiler
+    // gorunur kalsin ve ates hatti sivilin govdesiyle kapanmasin.
+    const usedXZ=[];
+    function spawnBlocked(x,z){
+      for(let k=0;k<civs.length;k++){
+        const c=civs[k];
+        const rx=x*(2.6-c.position.z)/(2.6-z);
+        if(Math.abs(rx-c.position.x)<0.55+0.22) return true;
+      }
+      return false;
+    }
+    function pickSpawn(i){
+      for(let k=0;k<SPAWN_POOL.length;k++){
+        const p=SPAWN_POOL[k];
+        if(spawnBlocked(p[0],p[1])) continue;
+        let ok=true;
+        for(let u=0;u<usedXZ.length;u++){ if(Math.hypot(p[0]-usedXZ[u][0], p[1]-usedXZ[u][1])<1.5){ ok=false; break; } }
+        if(ok){ usedXZ.push(p); return p; }
+      }
+      for(let k=0;k<SPAWN_POOL.length;k++){
+        const p=SPAWN_POOL[k];
+        let ok=true;
+        for(let u=0;u<usedXZ.length;u++){ if(Math.hypot(p[0]-usedXZ[u][0], p[1]-usedXZ[u][1])<1.05){ ok=false; break; } }
+        if(ok){ usedXZ.push(p); return p; }
+      }
+      const f=ZOMBIE_SPAWNS[i%ZOMBIE_SPAWNS.length]; usedXZ.push(f); return f;
+    }
+    function goalFor(civ,i,sp){
+      if(!civ) return {x:sp[0], z:sp[1]+3};
+      const ratio=(2.6-sp[1])/(2.6-civ.position.z);
+      const lat=sp[0]-civ.position.x*ratio;
+      const side=lat>=0?1:-1;
+      const fan=i%3;
+      const gx=civ.position.x + side*(fan===1?1.05:1.3);
+      const gz=civ.position.z + (fan===1?0.72:(fan===2?0.0:0.1));
+      return {x:Math.max(-5.6,Math.min(5.7,gx)), z:gz};
+    }
+    const zs=plan.zombies||[];
+    zombieTotal=zs.length;
+    for(let i=0;i<zs.length;i++){
+      const sp=pickSpawn(i);
+      const zdef=zs[i];
+      const civ=civs.length?civs[i%civs.length]:null;
+      const goal=goalFor(civ,i,sp);
+      const yaw=civ?Math.atan2(goal.x-sp[0], goal.z-sp[1]):0;
+      const isFast=!!zdef.fast;
+      const hp=zdef.type==='zombieChubby'?2:1;
+      const speed=isFast?(2.05+Math.random()*0.3):(0.85+Math.random()*0.3);
+      const value=zdef.gold?500:(hp>1?300:(isFast?220:180));
+      const w=spawnGltfChar(zdef.type, sp[0], sp[1], {role:'enemy', fast:isFast, gold:!!zdef.gold, hp:hp, speed:speed, value:value, civ:civ, yaw:yaw, goalX:goal.x, goalZ:goal.z});
+      if(!w){
+        console.warn('Zombi modeli yok, prosedurel yedek:', zdef.type);
+        const f=makeEnemy(sp[0],0,sp[1],false);
+        f.userData.civ=civ; f.userData.walkSpeed=speed; f.userData.hp=hp; f.userData.maxHp=hp; f.userData.stunT=0; f.userData.flashT=0; f.userData.goalX=goal.x; f.userData.goalZ=goal.z;
+        f.rotation.y=yaw;
+      }
+    }
+    // Variller: sivilin en az 7 m uzaginda, zombi guzergahinda
+    const nBarrels=Math.min(plan.barrels||0, BARREL_SPOTS.length);
+    for(let i=0;i<nBarrels;i++){
+      const b=BARREL_SPOTS[i];
+      let ok=true;
+      for(let k=0;k<civs.length;k++){
+        if(Math.hypot(civs[k].position.x-b[0], civs[k].position.z-b[1])<7) ok=false;
+      }
+      if(!ok){ console.warn('Varil sivilin 7m yakininda, atlandi:', b[0], b[1]); continue; }
+      makeBarrel(b[0],0,b[1]);
+    }
     maybeVerify();
   }
 
-  function startGame(m){
-    if(!assetsReady) return;
-    ensureAudio(); sfxClick();
+  function clearTransient(){
     if(bulletCam && bulletCam.active) endBulletCam(true);
-    gameMode=m;
-    score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0;
     bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
     ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
     gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
+    targets.forEach(t=>scene.remove(t)); targets=[];
     timeScale=1; slowMoTimer=0;
-    aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
+    aimActive=false; aimPointerId=null; focusProgress=0; focused=false; holdStillTime=0;
+    scopeEl.classList.remove('on'); cancelEl.classList.remove('hover');
+    document.body.classList.remove('bulletcam');
+    if(redFlashEl) redFlashEl.classList.remove('on');
+  }
+  function showBanner(text){
+    if(!bannerEl) return;
+    bannerEl.textContent=text;
+    bannerEl.classList.remove('show');
+    void bannerEl.offsetWidth;
+    bannerEl.classList.add('show');
+  }
+  function flashRed(){
+    if(!redFlashEl) return;
+    redFlashEl.classList.add('on');
+    setTimeout(()=>{ redFlashEl.classList.remove('on'); }, 650);
+  }
+  function startChapter(n){
+    if(!assetsReady) return;
+    ensureAudio(); sfxClick();
+    clearTransient();
+    chapter=Math.max(1, n|0);
+    const plan=chapterPlan(chapter);
+    gameMode='protect';
+    score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0;
+    chapterEnding=false; pendingLose=null; currentStars=0;
     gameTime=0;
-    wind={speed:Math.random()*2.2, angle:Math.random()*Math.PI*2};
-    if(m==='classic'){ bulletsLeft=10; timeLeft=0; modeLabel.textContent='Mermi'; }
-    else { bulletsLeft=999; timeLeft=60; modeLabel.textContent='Sure'; }
-    spawnTargets();
+    bulletsLeft=plan.ammo;
+    wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
+    spawnChapter(plan);
+    updateHUD();
     menuEl.classList.add('hidden'); endEl.classList.add('hidden');
     hudEl.classList.remove('hidden');
     window._mode='playing';
-    updateAmmoDisplay(); updateWindDisplay();
+    showBanner('BÖLÜM '+chapter+' — '+plan.title);
+    const civNames=[];
+    for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
+    console.log('CHAPTER START:', chapter, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
   }
-  window._mode='menu';
-
-  function endGame(){
+  function updateHUD(){
+    if(chapterVal) chapterVal.textContent=chapter;
+    if(zombieVal) zombieVal.textContent=aliveZombieCount();
+    if(ammoVal) ammoVal.textContent=bulletsLeft;
+    if(scoreVal) scoreVal.textContent=score;
+    if(windVal){
+      const s=wind.speed.toFixed(1);
+      const a=wind.angle;
+      let arrow='->';
+      if(a>-Math.PI/4 && a<=Math.PI/4) arrow='->';
+      else if(a>Math.PI/4 && a<=3*Math.PI/4) arrow='v';
+      else if(a>3*Math.PI/4 || a<=-3*Math.PI/4) arrow='<-';
+      else arrow='^';
+      const html=s+' m/s <span>'+arrow+'</span>';
+      if(html!==updateHUD._wind){ updateHUD._wind=html; windVal.innerHTML=html; }
+    }
+  }
+  function loseChapter(reason){
+    if(window._mode!=='playing' || chapterEnding) return;
+    chapterEnding=true;
+    flashRed();
+    console.log('CHAPTER FAIL:', chapter, 'reason='+reason);
+    if(bulletCam && bulletCam.active){ pendingLose=reason; return; }
+    showEndScreen(false, reason);
+  }
+  function winChapter(){
+    if(window._mode!=='playing' || chapterEnding) return;
+    chapterEnding=true;
+    if(bulletCam && bulletCam.active) endBulletCam(true);
+    const prevBest=parseInt(storeGet('762mermi_best_chapter')||'0',10)||0;
+    if(chapter>prevBest) storeSet('762mermi_best_chapter', String(chapter));
+    console.log('CHAPTER CLEAR:', chapter, 'score='+score, 'heads='+headshots, 'ammoLeft='+bulletsLeft);
+    showEndScreen(true, null);
+  }
+  function showEndScreen(win, reason){
     window._mode='ended';
     if(bulletCam && bulletCam.active) endBulletCam(true);
     bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
-    ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
     gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
     hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
-    document.getElementById('endMode').textContent=(gameMode==='classic'?'Klasik (10 Mermi)':'Zaman Yarisi (60sn)');
-    document.getElementById('endScore').textContent=score;
-    document.getElementById('endHits').textContent=hits;
-    document.getElementById('endMiss').textContent=misses;
-    const acc=(hits+misses)>0?Math.round(hits/(hits+misses)*100):0;
-    document.getElementById('endAcc').textContent=acc+'%';
-    document.getElementById('endCombo').textContent=bestCombo;
-    const key=gameMode==='classic'?'762mermi_best_classic':'762mermi_best_timed';
-    const prev=parseInt(storeGet(key)||'0',10);
+    const prevBestScore=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
     let isRecord=false;
-    if(score>prev){ storeSet(key,String(score)); isRecord=true; }
-    const recEl=document.getElementById('newRecord');
-    if(isRecord) recEl.classList.remove('hidden'); else recEl.classList.add('hidden');
-    loadBests();
+    if(win && score>prevBestScore){ storeSet('762mermi_best_score', String(score)); isRecord=true; }
+    if(win){
+      const hs3=Math.ceil(zombieTotal*0.5), hs2=Math.ceil(zombieTotal*0.3);
+      let stars=1;
+      if(headshots>=hs2 || bulletsLeft>=2) stars=2;
+      if(headshots>=hs3 && bulletsLeft>=2) stars=3;
+      currentStars=stars;
+      endTitleEl.textContent='BÖLÜM '+chapter+' TEMİZLENDİ!';
+      endTitleEl.className='win';
+      starsEl.textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+      starsEl.classList.remove('hidden');
+      endAmmoRowEl.classList.remove('hidden');
+      endAmmoEl.textContent=bulletsLeft;
+      btnNextEl.classList.remove('hidden');
+      btnRetryEl.classList.add('hidden');
+      btnRestartEl.classList.add('hidden');
+    } else {
+      currentStars=0;
+      endTitleEl.textContent=reason||'Oyun Bitti';
+      endTitleEl.className='lose';
+      starsEl.classList.add('hidden');
+      endAmmoRowEl.classList.add('hidden');
+      btnNextEl.classList.add('hidden');
+      btnRetryEl.classList.remove('hidden');
+      btnRestartEl.classList.remove('hidden');
+    }
+    endChapterEl.textContent=chapter;
+    endScoreEl.textContent=score;
+    endHeadsEl.textContent=headshots;
+    if(isRecord) newRecordEl.classList.remove('hidden'); else newRecordEl.classList.add('hidden');
+    refreshBests();
     endEl.classList.remove('hidden');
+    console.log('CHAPTER RESULT: '+(win?'win':'lose')+', chapter='+chapter+', reason='+(reason||'-')+', score='+score+', stars='+(win?currentStars:0)+', heads='+headshots+', ammoLeft='+bulletsLeft);
+  }
+  function goMenu(){
+    sfxClick();
+    clearTransient();
+    hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
+    menuEl.classList.remove('hidden');
+    window._mode='menu';
+    refreshBests();
   }
 
-  function updateAmmoDisplay(){
-    if(gameMode==='classic'){ ammoVal.textContent=bulletsLeft; }
-    else { ammoVal.textContent=Math.ceil(timeLeft); }
-  }
-  function updateWindDisplay(){
-    const s=wind.speed.toFixed(1);
-    const a=wind.angle;
-    let arrow='->';
-    if(a>-Math.PI/4 && a<=Math.PI/4) arrow='->';
-    else if(a>Math.PI/4 && a<=3*Math.PI/4) arrow='v';
-    else if(a>3*Math.PI/4 || a<=-3*Math.PI/4) arrow='<-';
-    else arrow='^';
-    windVal.innerHTML=s+' m/s <span>'+arrow+'</span>';
-  }
-
-  // Sahnedeki canli hedef/dusman sayisi (variller haric).
-  function aliveTargCount(exclude){
+  // Sahnedeki canli zombi sayisi (varil ve siviller haric).
+  function aliveZombieCount(exclude){
     let n=0;
     for(const t of targets){
       const u=t.userData||{};
       if(t===exclude) continue;
-      if(u.type==='barrel' || u.explodes) continue;
-      if(u.type==='enemy' || u.type==='target'){ if(!u.hit && !u.dead) n++; }
+      if(u.type==='enemy' && !u.hit && !u.dead) n++;
     }
     return n;
   }
@@ -1465,6 +1800,10 @@
     cancelEl.classList.remove('hover');
     bulletCam=null;
     console.log('BULLETCAM: trigger='+bc.trigger+', phase='+(skipped?'skipped':'done')+', dur='+bc.total.toFixed(2));
+    if(pendingLose && window._mode==='playing'){
+      const pr=pendingLose; pendingLose=null;
+      showEndScreen(false, pr);
+    }
   }
   function skipBulletCam(){
     const bc=bulletCam; if(!bc||!bc.active) return;
@@ -1490,15 +1829,21 @@
     const vel=dir.clone().multiplyScalar(speed);
     // Akilli tetikleme: gercek mermi hareket etmeden once sonucu ongör.
     const pred=simulateShot(origin,vel);
+    // Bullet-Cam yalnizca: HEADSHOT, son zombi, altin zombi, zombi ucuran varil.
+    // Sivil vurusu ve Chubby'nin ilk govde vurusu Bullet-Cam acmaz.
     let trigger=null;
     if(pred.hit){
       const ht=pred.hit.target, hu=ht.userData||{};
       const isEnemy=hu.type==='enemy';
       const isBarrel=!!hu.explodes;
-      if(isEnemy && pred.hit.part==='HEAD') trigger='headshot';
-      else if((isEnemy||hu.type==='target') && aliveTargCount(ht)===0) trigger=isEnemy?'last_enemy':'last_target';
-      else if(hu.gold) trigger='gold';
-      else if(isBarrel && barrelKillCount(pred.hit.point, ht)>0) trigger='barrel';
+      if(isEnemy){
+        if(pred.hit.part==='HEAD') trigger='headshot';
+        else if((hu.hp||1)>1) trigger=null;
+        else if(hu.gold) trigger='gold';
+        else if(aliveZombieCount(ht)===0) trigger='last_enemy';
+      } else if(isBarrel && barrelKillCount(pred.hit.point, ht)>0){
+        trigger='barrel';
+      }
     }
     if(!trigger){
       const trailGeom=new THREE.BufferGeometry();
@@ -1528,8 +1873,8 @@
     if(trigger) startBulletCam(trigger, pred, vel, origin);
     aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
     scopeEl.classList.remove('on');
-    if(gameMode==='classic'){ bulletsLeft=Math.max(0,bulletsLeft-1); }
-    updateAmmoDisplay();
+    bulletsLeft=Math.max(0,bulletsLeft-1);
+    updateHUD();
   }
 
     function cancelAim(){
@@ -1734,20 +2079,55 @@
   function applyHit(hit, bVel, opts){
     const hitTarget=hit.target;
     const u=hitTarget.userData;
-    hitTarget.userData.hit=true;
     const isBarrel=!!u.explodes;
     const isEnemy=u.type==='enemy';
-    const isHeadshot=isEnemy && hit.part==='HEAD';
-    if(isHeadshot || isBarrel){ navigator.vibrate?.([25, 30, 35]); }
+    const isCiv=u.type==='civilian';
     const center=hit.point.clone();
     const tName=u.name||u.type||'target';
-    console.log('SHOT result: '+(isHeadshot?'HEAD':'BODY')+', '+tName+', hitY='+hit.point.y.toFixed(2));
     const shotDir=new THREE.Vector3(bVel.x,0,bVel.z);
     if(shotDir.lengthSq()<1e-6) shotDir.set(0,0,-1);
     shotDir.normalize();
-    if(isEnemy){ u.dead=true; u.deathT=0; spawnRagdoll(hitTarget, center, isHeadshot, {dir:shotDir}); spawnGibs(center, hitTarget, isHeadshot); }
-    let gained=u.value;
-    let bull=false;
+    // SIVIL VURULDU: Bullet-Cam yok, kirmizi ekran flasi + aninda kayip.
+    if(isCiv){
+      u.hit=true;
+      console.log('SHOT result: CIVILIAN, '+tName+', hitY='+hit.point.y.toFixed(2));
+      burst(center, 0xff3333, 12);
+      sfxHit();
+      loseChapter('Sivili vurdun!');
+      return;
+    }
+    const isHeadshot=isEnemy && hit.part==='HEAD';
+    const isTankArmor=isEnemy && !isHeadshot && (u.hp||1)>1;
+    if(isTankArmor){
+      // Tank (Chubby) ilk govde vurusu: olmez; HitReact + kisa duraklama + kirmizi flas + HP gostergesi.
+      u.hp=Math.max(1,(u.hp||2)-1);
+      u.stunT=0.65;
+      u.flashT=0.5;
+      if(u.ownedMats && u.ownedMats.length){
+        for(let i=0;i<u.ownedMats.length;i++){
+          const m=u.ownedMats[i];
+          if(m.emissive && m.emissive.isColor) m.emissive.setHex(0xcc2222);
+        }
+      }
+      if(u.ringMat) u.ringMat.color.setHex(0xff9f1c);
+      playZombieHitReact(hitTarget);
+      console.log('SHOT result: BODY (TANK ARMOR), '+tName+', hp='+u.hp+'/'+u.maxHp+', hitY='+hit.point.y.toFixed(2));
+      showPopup('TANK '+u.hp+'/'+u.maxHp, center, '#ffb020');
+      sfxHit(); burst(center, 0x333333, 10);
+      navigator.vibrate?.(12);
+      hitmarkerEl.classList.add('show');
+      setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
+      hits++; combo++; if(combo>bestCombo) bestCombo=combo;
+      comboMult=Math.min(3.0,1+combo*0.1);
+      score+=Math.round((u.value||200)*0.15);
+      updateHUD();
+      return;
+    }
+    hitTarget.userData.hit=true;
+    if(isHeadshot || isBarrel){ navigator.vibrate?.([25, 30, 35]); }
+    console.log('SHOT result: '+(isHeadshot?'HEAD':'BODY')+', '+tName+', hitY='+hit.point.y.toFixed(2));
+    if(isEnemy){ u.dead=true; u.deathT=0; u.hp=0; spawnRagdoll(hitTarget, center, isHeadshot, {dir:shotDir}); spawnGibs(center, hitTarget, isHeadshot); }
+    let gained=u.value||0;
     if(isBarrel){
       hitTarget.visible=false;
       burst(center, 0xff6600, 22);
@@ -1757,35 +2137,40 @@
       gained+=boom.score;
       showPopup('BOOM! +'+gained, center, '#ffaa33');
     } else if(isEnemy){
-      if(isHeadshot){ gained+=Math.round(u.value*0.5); showPopup('HEADSHOT! +'+gained, center, '#ffd700'); sfxHeadshotImpact(); }
-      else { showPopup('+'+gained, center, '#ff5a66'); sfxHit(); }
+      if(isHeadshot){
+        gained+=Math.round(u.value*0.5);
+        headshots++;
+        bulletsLeft++; // HEADSHOT bonus mermisi
+        showPopup('HEADSHOT! +'+gained, center, '#ffd700');
+        showPopup('+1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#7cff8a');
+        sfxHeadshotImpact();
+        console.log('AMMO BONUS: headshot +1 ->', bulletsLeft);
+      } else {
+        if(u.gold) showPopup('ALTIN ZOMBİ! +'+gained, center, '#ffd700');
+        else showPopup('+'+gained, center, '#ff5a66');
+        sfxHit();
+      }
       burst(center, 0xff3333, 14);
       burst(center, 0x333333, 8);
     } else {
+      // eski hedef (yedek): artik kullanilmiyor
       hitTarget.visible=false;
       burst(center, 0xff3333, 14);
-      burst(center, 0xcccccc, 8);
       sfxHit();
-      const offX=center.x-hitTarget.position.x;
-      const offY=center.y-hitTarget.position.y;
-      const off=Math.sqrt(offX*offX+offY*offY);
-      bull=off<0.22;
-      if(bull){ gained+=50; showPopup('BULLSEYE! +'+gained, center, '#ffd700'); }
-      else { showPopup('+'+gained, center, '#ff5a66'); }
     }
     hits++;
     gained=Math.round(gained*comboMult);
     score+=gained;
     combo++; if(combo>bestCombo) bestCombo=combo;
     comboMult=Math.min(3.0,1+combo*0.1);
+    if(combo>=2) showPopup('KOMBO x'+comboMult.toFixed(1), center.clone().add(new THREE.Vector3(0,0.95,0)), '#ffd700');
     confetti(center, 18);
     hitmarkerEl.classList.add('show');
     setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
     if(!(opts && opts.fromBulletCam)){
-      if(isHeadshot||bull){ timeScale=0.25; slowMoTimer=0.6; } else { timeScale=0.35; slowMoTimer=0.45; }
+      if(isHeadshot){ timeScale=0.25; slowMoTimer=0.6; } else { timeScale=0.35; slowMoTimer=0.45; }
     }
-    scoreVal.textContent=score;
-    comboVal.textContent='x'+comboMult.toFixed(1);
+    updateHUD();
   }
   function updateBullets(dt){
     const gravity=GRAVITY;
@@ -1825,8 +2210,7 @@
         burst(new THREE.Vector3(b.pos.x,0.1,b.pos.z), 0x888888, 6);
         scene.remove(b.mesh); scene.remove(b.trail);
         b.alive=false; bullets.splice(i,1);
-        scoreVal.textContent=score;
-        comboVal.textContent='x'+comboMult.toFixed(1);
+        updateHUD();
       }
     }
   }
@@ -2014,6 +2398,17 @@
       showPopup('+'+u.value, hp, '#ffaa33');
       burst(hp, 0xff6600, 8);
     }
+    // Patlama menzilinde sivil kaldiysa o da hasar alir / bolum kaybedilir.
+    for(const t of targets){
+      const u=t.userData||{};
+      if(u.type!=='civilian' || u.hit) continue;
+      const cp=new THREE.Vector3(); t.getWorldPosition(cp);
+      if(Math.hypot(cp.x-center.x, cp.z-center.z)<=RADIUS){
+        u.hit=true;
+        console.log('Sivil patlamada kaldi:', u.name);
+        loseChapter('Sivili vurdun!');
+      }
+    }
     if(killed) console.log('Varil alan hasari: '+killed+' dusman, yaricap '+RADIUS+'m, ekPuan='+scoreGain);
     return {killed:killed, score:scoreGain};
   }
@@ -2083,58 +2478,115 @@
     crane.rotation.y=Math.sin(t*0.2)*0.4;
     flags.forEach((f,i)=>{ f.rotation.y=Math.sin(t*2+i)*0.15; f.position.x += Math.sin(t*2+i)*0.002; });
   }
+  function lerpAngle(a,b,k){
+    let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+    return a+d*k;
+  }
+  const _civColA=new THREE.Color(), _civColB=new THREE.Color();
+  function restoreZombieFlash(d){
+    if(!d.ownedMats) return;
+    for(let i=0;i<d.ownedMats.length;i++){
+      const m=d.ownedMats[i];
+      if(m.emissive && m.emissive.isColor){
+        const b=(d.baseEmissive && d.baseEmissive[i]!==null && d.baseEmissive[i]!==undefined)?d.baseEmissive[i]:(d.gold?0x4a3200:0x000000);
+        m.emissive.setHex(b);
+      }
+    }
+  }
+  function updateCivilianUnit(c, minDist, t, dt){
+    const d=c.userData;
+    if(d.mixer) d.mixer.update(dt);
+    const threat=minDist<=5.0;
+    if(threat!==d.threat){
+      d.threat=threat;
+      setUnitClip(c, threat?'Duck':d.normalClip);
+    }
+    if(d.shield) d.shield.visible=!threat;
+    if(d.danger){
+      d.danger.visible=threat;
+      if(threat){
+        const pulse=0.5+0.5*Math.sin(t*12);
+        const s=0.58+0.24*pulse;
+        d.danger.scale.set(s,s,1);
+        d.danger.material.opacity=0.55+0.45*pulse;
+        if(d.ringMat){
+          _civColA.setHex(0xffd23f); _civColB.setHex(0xff2d2d);
+          d.ringMat.color.copy(_civColA).lerp(_civColB,pulse);
+        }
+      }
+    }
+    if(!threat && d.ringMat){ d.ringMat.color.setHex(0x22e6a8); d.ringMat.opacity=0.9; }
+  }
   function updateEnemies(dt){
     const t=clock.getElapsedTime();
-    targets.forEach(tg=>{
-      if(tg.userData.type!=='enemy') return;
+    const civs=[];
+    for(const tg of targets){ if(tg.userData.type==='civilian' && !tg.userData.hit) civs.push(tg); }
+    const minDist=[];
+    for(let i=0;i<civs.length;i++) minDist.push(Infinity);
+    for(const tg of targets){
       const d=tg.userData;
+      if(d.type!=='enemy' || d.dead || d.hit) continue;
+      for(let i=0;i<civs.length;i++){
+        const c=civs[i];
+        const dist=Math.hypot(tg.position.x-c.position.x, tg.position.z-c.position.z);
+        if(dist<minDist[i]) minDist[i]=dist;
+      }
+    }
+    // Sivil yakalandi mi? (<= 1.4 m)
+    for(let i=0;i<civs.length;i++){
+      if(minDist[i]<=1.4 && !chapterEnding){
+        console.log('Sivil yakalandi:', civs[i].userData.name, 'mesafe='+minDist[i].toFixed(2));
+        loseChapter('Sivil yakalandı!');
+      }
+    }
+    for(let i=0;i<civs.length;i++) updateCivilianUnit(civs[i], minDist[i], t, dt);
+    for(const tg of targets){
+      const d=tg.userData;
+      if(d.type!=='enemy') continue;
       if(d.mixer) d.mixer.update(dt);
+      if(d.flashT>0){
+        d.flashT-=dt;
+        if(d.flashT<=0) restoreZombieFlash(d);
+      }
       if(d.dead){
         d.deathT+=dt;
-        if(d.body && d.body!==tg){ d.body.rotation.x=-Math.min(1,d.deathT/0.7)*1.4; }
-        if(d.deathT>0.1){ tg.visible=false; }
-        return;
+        if(d.deathT>0.1) tg.visible=false;
+        continue;
       }
-      // Bullet-Cam sirasinda ongorulen hedefin yatay kaymasi dondurulur (tahmin = gorsel carpma noktasi).
-      if(bulletCam && bulletCam.active && bulletCam.hit && bulletCam.hit.target===tg) return;
-      if(d.moving && !d.hit){
-        const nx=d.baseX+Math.sin(t*d.speed+d.phase)*d.range;
-        const prevX=(d.prevX===undefined)?nx:d.prevX;
-        const dx=nx-prevX;
-        tg.position.x=nx;
-        d.prevX=nx;
-        d.lastDx=dx;
-        if(Math.abs(dx)>1e-5){
-          const targetRot=dx>0?Math.PI/2:-Math.PI/2;
-          const lerp=dt>0?Math.min(1,dt*6):1;
-          tg.rotation.y += (targetRot-tg.rotation.y)*lerp;
-          if(d.action){
-            const speedNow=dt>0.0001?Math.abs(dx)/dt:0;
-            const ref=d.walkRef||1.5;
-            let ts=Math.max(0.35, Math.min(2.2, speedNow/ref));
-            if(d.slowStatic) ts=Math.min(ts,0.5);
-            d.action.timeScale += (ts-d.action.timeScale)*lerp;
-          }
+      if(d.hit) continue;
+      // Bullet-Cam sirasinda ongorulen hedef donuk kalir (tahmin = gorsel carpma noktasi).
+      if(bulletCam && bulletCam.active && bulletCam.hit && bulletCam.hit.target===tg) continue;
+      if(d.stunT>0){
+        d.stunT-=dt;
+        if(d.stunT<=0 && d.resumeAction){
+          d.resumeAction=false;
+          if(d.hitAction) d.hitAction.fadeOut(0.12);
+          if(d.action){ d.action.reset(); d.action.fadeIn(0.12); d.action.play(); }
         }
+        continue;
       }
-      if(!d.mixer){
-        // no animation clips: procedural breathing / step bob
-        d.breath+=dt*2;
-        if(d.model){
-          d.model.position.y=(d.modelBaseY||0)+Math.abs(Math.sin(d.breath))*0.035;
-          d.model.rotation.z=Math.sin(d.breath*0.7+d.phase)*0.035;
-        } else {
-          if(d.body){ d.body.rotation.x=Math.sin(d.breath)*0.04; d.body.rotation.z=Math.sin(d.breath*0.7+d.phase)*0.03; }
-          if(d.armL) d.armL.rotation.z=Math.sin(d.breath*0.8)*0.08;
-          if(d.armR) d.armR.rotation.z=-Math.sin(d.breath*0.8)*0.08;
-          if(d.legL) d.legL.rotation.x=Math.sin(d.breath*1.2)*0.25;
-          if(d.legR) d.legR.rotation.x=-Math.sin(d.breath*1.2)*0.25;
-        }
-      } else if(!d.moving && d.slowStatic && d.model){
-        d.breath+=dt*2;
-        d.model.position.y=(d.modelBaseY||0)+Math.abs(Math.sin(d.breath))*0.02;
+      if(chapterEnding) continue;
+      // Atanmis sivil hedefine gercek yurume (Walk/Run, yon lerp)
+      let civ=d.civ;
+      if(!civ || civ.userData.hit || !civ.parent){
+        civ=null;
+        for(let i=0;i<civs.length;i++){ if(!civs[i].userData.hit){ civ=civs[i]; break; } }
+        d.civ=civ;
       }
-    });
+      if(!civ) continue;
+      const gx=(d.goalX!==undefined)?d.goalX:civ.position.x, gz=(d.goalZ!==undefined)?d.goalZ:civ.position.z;
+      const dx=gx-tg.position.x, dz=gz-tg.position.z;
+      const gdist=Math.hypot(dx,dz);
+      if(gdist>0.02){
+        const speed=d.walkSpeed||0.9;
+        const step=Math.min(speed*dt, gdist);
+        tg.position.x+=dx/gdist*step;
+        tg.position.z+=dz/gdist*step;
+        const targetYaw=Math.atan2(dx,dz);
+        const k=dt>0?Math.min(1,dt*5.5):1;
+        tg.rotation.y=lerpAngle(tg.rotation.y,targetYaw,k);
+      }
+    }
   }
   function updateParticles(dt){
     for(let i=particles.length-1;i>=0;i--){
@@ -2279,8 +2731,7 @@
         if(d>0.5 && d<bestD){ bestD=d; best=t; }
       }
     }
-    if(best){ distVal.textContent=Math.round(bestD)+' m'; }
-    else { distVal.textContent='--'; }
+    // Mesafe gostergesi kaldirildi (HUD sadelesti).
   }
 
   function loop(){
@@ -2298,11 +2749,6 @@
       else if(slowMoTimer>0){ slowMoTimer-=dt; if(slowMoTimer<=0) timeScale=1; }
       const sdt=dt*timeScale;
       gameTime+=sdt;
-      if(gameMode==='timed'){
-        timeLeft-=dt;
-        if(timeLeft<=0){ timeLeft=0; updateAmmoDisplay(); endGame(); return; }
-        updateAmmoDisplay();
-      }
       updateFocus(sdt,now);
       updateMovingTargets(sdt);
       updateEnemies(sdt);
@@ -2313,11 +2759,19 @@
       if(!camStill) updateBullets(sdt);
       updateParticles(sdt);
       camPunch*=Math.pow(0.001,dt);
-      if(!camStill){ updateCamera(); updateDistDisplay(); }
-      scoreVal.textContent=score;
-      comboVal.textContent='x'+comboMult.toFixed(1);
-      if(gameMode==='classic' && bulletsLeft<=0 && bullets.length===0 && !camStill){
-        if(!window._endPending){ window._endPending=true; setTimeout(()=>{ window._endPending=false; if(window._mode==='playing') endGame(); },600); }
+      if(!camStill){ updateCamera(); }
+      updateHUD();
+      // Bolum sonu kontrolu: once Bullet-Cam ve havadaki mermi bitsin.
+      const camNow=!!(bulletCam && bulletCam.active);
+      if(pendingLose && !camNow){
+        const pr=pendingLose; pendingLose=null;
+        showEndScreen(false, pr);
+      } else if(!chapterEnding && !camNow && bullets.length===0){
+        if(aliveZombieCount()===0){
+          winChapter();
+        } else if(bulletsLeft<=0){
+          loseChapter('Mermi bitti!');
+        }
       }
     } else {
       camera.fov+=(getBaseFov()-camera.fov)*0.05;
@@ -2342,20 +2796,12 @@
   lastTime=performance.now()/1000;
   loop();
 
-  document.getElementById('btnClassic').addEventListener('click',()=>{ sfxClick(); startGame('classic'); });
-  document.getElementById('btnTimed').addEventListener('click',()=>{ sfxClick(); startGame('timed'); });
-  document.getElementById('btnReplay').addEventListener('click',()=>{ sfxClick(); startGame(gameMode); });
-  document.getElementById('btnMenu').addEventListener('click',()=>{ sfxClick();
-    if(bulletCam && bulletCam.active) endBulletCam(true);
-    targets.forEach(t=>scene.remove(t)); targets=[];
-    bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
-    particles.forEach(p=>scene.remove(p.mesh)); particles=[];
-    ragdollParts.forEach(r=>scene.remove(r.mesh)); ragdollParts=[];
-    gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
-    hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
-    menuEl.classList.remove('hidden');
-    window._mode='menu';
-  });
+  btnPlayEl.addEventListener('click',()=>{ startChapter(parseInt(btnPlayEl.dataset.chapter||'1',10)||1); });
+  btnFreshEl.addEventListener('click',()=>{ startChapter(1); });
+  btnNextEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter+1); });
+  btnRetryEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter); });
+  btnRestartEl.addEventListener('click',()=>{ sfxClick(); startChapter(1); });
+  document.getElementById('btnMenu').addEventListener('click',goMenu);
   function handleResize(){
     camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
@@ -2364,15 +2810,18 @@
   }
   window.addEventListener('resize',handleResize);
   window.addEventListener('orientationchange',function(){ setTimeout(handleResize,120); });
-  loadBests();
-  // Teslis/otomasyon icin salt-okunur durum kancasi.
+  refreshBests();
+  // Test/otomasyon icin durum kancasi.
   window._762 = {
     targets: function(){ return targets; },
     camera: camera,
     bulletCam: function(){ return bulletCam ? {active:bulletCam.active, phase:bulletCam.phase, trigger:bulletCam.trigger, total:bulletCam.total, phaseT:bulletCam.phaseT} : null; },
     assets: function(){ return { ready:assetsReady, done:loadDone, total:LOAD_TOTAL, templates:Object.keys(gltfTemplates).length, envLoaded:envLoadedCount, envTotal:envTotal, envSettled:envSettled, envFailed:envFailed, colliders:propColliders.length }; },
     colliders: function(){ return propColliders; },
-    playerChar: function(){ return playerChar; }
+    playerChar: function(){ return playerChar; },
+    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, zombies:aliveZombieCount(), zombieTotal:zombieTotal, wind:wind.speed, stars:currentStars }; },
+    startChapter: function(n){ startChapter(n); },
+    plan: function(n){ return chapterPlan(n); }
   };
 })();
 </script>
