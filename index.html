@@ -880,10 +880,10 @@
   // Boyun siniri: hitPoint.y < neckY + HEAD_NECK_MARGIN ise HEAD degil BODY sayilir.
   const HEAD_REF_H=2.3, HEAD_NECK_MARGIN=0.05;
   const HEAD_INFO={
-    zombieBasic:{shift:0.214, ox:-0.023, oz:0.029, r:0.325, min:0.30, max:0.35},
-    zombieChubby:{shift:0.04, ox:-0.010, oz:-0.098, r:0.42, min:0.39, max:0.44, neckMaxFrac:0.68},
-    zombieArm:{shift:0.327, ox:-0.018, oz:-0.058, r:0.325, min:0.30, max:0.35},
-    zombieRibcage:{shift:0.0, ox:0.0, oz:0.0, r:0.30, min:0.28, max:0.33, fallbackFrac:0.86, neckMaxFrac:0.70},
+    zombieBasic:{shift:0.214, ox:-0.023, oz:0.029, r:0.325, min:0.30, max:0.46, neckMaxFrac:0.75},
+    zombieChubby:{shift:0.04, ox:-0.010, oz:-0.098, r:0.42, min:0.39, max:0.52, neckMaxFrac:0.68},
+    zombieArm:{shift:0.327, ox:-0.018, oz:-0.058, r:0.325, min:0.30, max:0.46, neckMaxFrac:0.75},
+    zombieRibcage:{shift:0.0, ox:0.0, oz:0.0, r:0.30, min:0.28, max:0.42, fallbackFrac:0.86, neckMaxFrac:0.70},
     lis:{shift:0.386, ox:0.0, oz:0.048, r:0.325, min:0.30, max:0.35},
     matt:{shift:0.357, ox:0.011, oz:-0.014, r:0.325, min:0.30, max:0.35},
     sam:{shift:0.313, ox:0.0, oz:0.0, r:0.325, min:0.30, max:0.35},
@@ -2841,15 +2841,21 @@
   function targetHeadSphere(t, xShift){
     const u=t.userData||{};
     const obj=u.headBone||u.head||null;
-    const r=u.headRadius||u.headRadiusBase||0;
+    let r=u.headRadius||u.headRadiusBase||0;
     let center;
     if(obj){
       center=new THREE.Vector3();
       obj.getWorldPosition(center);
       // Gercek kafa ortasi: Head kemik pivotundan dikey + yerel yatay (ox/oz) kaydirma.
+      // Ofset zombinin (ve mumkunse Head kemiğinin) yatay yonunu takip eder; sabit dünya ekseni kullanilmaz.
       const ox=u.headOffX||0, oz=u.headOffZ||0;
+      let ry=(t.rotation&&t.rotation.y)||0;
+      if(obj.getWorldQuaternion){
+        const _q=new THREE.Quaternion(); obj.getWorldQuaternion(_q);
+        const _yaw=Math.atan2(2*(_q.w*_q.y+_q.x*_q.z), 1-2*(_q.y*_q.y+_q.z*_q.z));
+        if(isFinite(_yaw)) ry=_yaw;
+      }
       if(ox||oz){
-        const ry=(t.rotation&&t.rotation.y)||0;
         const c=Math.cos(ry), s=Math.sin(ry);
         center.x += ox*c + oz*s;
         center.z += -ox*s + oz*c;
@@ -2860,6 +2866,14 @@
       center=new THREE.Vector3(t.position.x,(u.baseY||0)+(u.hitH||1.9)*frac,t.position.z);
     } else return null;
     if(xShift) center.x += xShift;
+    // Olü bölge birakmamak icin kure alti boyun duzlemine kadar uzatilir (yalnizca zombiler).
+    if(u.type==='enemy' && center){
+      const _nt=neckTopY(t);
+      if(_nt!==null && r>0){
+        const _need=center.y-_nt+0.04;
+        if(_need>r) r=Math.min(0.5, _need);
+      }
+    }
     if(!(r>0.05)) return null;
     return {center:center, radius:r};
   }
@@ -2919,6 +2933,37 @@
     const cx=t.position.x+(xShift||0);
     return new THREE.Box3(new THREE.Vector3(cx-hw,y0,t.position.z-hd), new THREE.Vector3(cx+hw,topY,t.position.z+hd));
   }
+  // Govdeyi hedefin yerel uzayinda (OBB) test eder: ışın hedefin yerel kutusuna cevrilir.
+  // Boylece uzamis kol bosluguna sıkmak vurmaz, govde her açıdan net isabet alir.
+  function segmentBodyHit(p0,p1,t,xShift){
+    const u=t.userData||{};
+    if(u.type!=='enemy'){
+      const b=worldHitBox(t);
+      if(xShift){ b.min.x+=xShift; b.max.x+=xShift; }
+      return segmentBoxHit(p0,p1,b);
+    }
+    const ry=t.rotation.y||0;
+    const c=Math.cos(ry), s=Math.sin(ry);
+    const cx=t.position.x+(xShift||0);
+    const cz=t.position.z;
+    const y0=u.baseY||0;
+    const nt=neckTopY(t);
+    let topY= nt!==null ? nt : y0+(u.hitH||1.9);
+    topY=Math.max(y0+0.3, Math.min(topY, y0+(u.hitH||1.9)));
+    const w=Math.max(0.15,(u.hitW||0.9)/2);
+    const d=Math.max(0.15,(u.hitD||0.8)/2);
+    const localBox=new THREE.Box3(new THREE.Vector3(-w,y0,-d), new THREE.Vector3(w,topY,d));
+    function toLocal(p){
+      const lx=c*(p.x-cx) - s*(p.z-cz);
+      const lz=s*(p.x-cx) + c*(p.z-cz);
+      return new THREE.Vector3(lx, p.y, lz);
+    }
+    const lp0=toLocal(p0), lp1=toLocal(p1);
+    const res=segmentBoxHit(lp0,lp1,localBox);
+    if(!res) return null;
+    const pt=p0.clone().lerp(p1,res.t);
+    return {t:res.t, point:pt};
+  }
   function segmentBoxHit(p0,p1,box){
     const dir=new THREE.Vector3().subVectors(p1,p0);
     let tmin=0,tmax=1;
@@ -2948,6 +2993,9 @@
       if(skip && skip.has(t)) continue;
       const isEnemy=tu.type==='enemy';
       t.updateMatrixWorld(true);
+      const _tu=t.userData||{};
+      if(_tu.headBone) _tu.headBone.updateMatrixWorld(true);
+      if(_tu.neckBone) _tu.neckBone.updateMatrixWorld(true);
       const u=t.userData||{};
       // Hareketli hedef: ayni karede hedef kaydiysa onceki konumu da test et (kenar iskasini azaltir).
       const shifts=[0];
@@ -2967,7 +3015,7 @@
             }
           }
         }
-        const res=segmentBoxHit(b.prevPos,b.pos,box);
+        const res=segmentBodyHit(b.prevPos,b.pos,t,ds);
         if(res && (!pick || res.t<pick.t)) pick={t:res.t,point:res.point,part:'BODY',box:box};
       }
       if(pick && (!best || pick.t<best.t)){
@@ -3938,10 +3986,19 @@
       const u=t.userData||{};
       if(u.hit || u.dead || (u.type!=='enemy' && u.type!=='civilian')) continue;
       t.updateMatrixWorld(true);
-      const b=worldBodyBox(t,0);
-      const sz=b.getSize(new THREE.Vector3()), ct=b.getCenter(new THREE.Vector3());
+      if(u.headBone) u.headBone.updateMatrixWorld(true);
+      if(u.neckBone) u.neckBone.updateMatrixWorld(true);
+      const y0=u.baseY||0;
+      const nt=neckTopY(t);
+      let topY= nt!==null ? nt : y0+(u.hitH||1.9);
+      topY=Math.max(y0+0.3, Math.min(topY, y0+(u.hitH||1.9)));
+      const w=Math.max(0.15,(u.type==='enemy'?(u.hitW||0.9)/2:(u.hitW||0.9)/2));
+      const d=Math.max(0.15,(u.hitD||0.8)/2);
       const bm=new THREE.Mesh(_dbgBoxGeo,_dbgBodyMat);
-      bm.scale.set(sz.x,sz.y,sz.z); bm.position.copy(ct); bm.renderOrder=20;
+      bm.scale.set(w*2, topY-y0, d*2);
+      bm.position.set(t.position.x, y0+(topY-y0)/2, t.position.z);
+      bm.rotation.y=t.rotation.y||0;
+      bm.renderOrder=20;
       debugHitboxGroup.add(bm);
       const hs=targetHeadSphere(t,0);
       if(hs){
@@ -3949,14 +4006,16 @@
         hm.scale.setScalar(hs.radius); hm.position.copy(hs.center); hm.renderOrder=21;
         debugHitboxGroup.add(hm);
       }
-      const nt=neckTopY(t);
-      if(nt!==null){
+      const nt2=neckTopY(t);
+      if(nt2!==null){
+        const _w2=Math.max(0.15,(u.hitW||0.9)/2), _d2=Math.max(0.15,(u.hitD||0.8)/2);
+        const _cx=t.position.x, _cz=t.position.z;
         const lg=new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(b.min.x-0.1, nt, b.min.z-0.1),
-          new THREE.Vector3(b.max.x+0.1, nt, b.min.z-0.1),
-          new THREE.Vector3(b.max.x+0.1, nt, b.max.z+0.1),
-          new THREE.Vector3(b.min.x-0.1, nt, b.max.z+0.1),
-          new THREE.Vector3(b.min.x-0.1, nt, b.min.z-0.1)
+          new THREE.Vector3(_cx-_w2-0.1, nt2, _cz-_d2-0.1),
+          new THREE.Vector3(_cx+_w2+0.1, nt2, _cz-_d2-0.1),
+          new THREE.Vector3(_cx+_w2+0.1, nt2, _cz+_d2+0.1),
+          new THREE.Vector3(_cx-_w2-0.1, nt2, _cz+_d2+0.1),
+          new THREE.Vector3(_cx-_w2-0.1, nt2, _cz-_d2-0.1)
         ]);
         const nl=new THREE.Line(lg,_dbgNeckMat); nl.renderOrder=22;
         debugHitboxGroup.add(nl);
@@ -3980,13 +4039,15 @@
       const u=t.userData||{};
       if(u.hit || u.dead) continue;
       if(u.type==='civilian'){
-        const r=segmentBoxHit(_aimOrigin,_aimEnd,worldBodyBox(t,0));
+        const r=segmentBodyHit(_aimOrigin,_aimEnd,t,0);
         if(r && r.t<civT) civT=r.t;
         continue;
       }
       if(u.type!=='enemy') continue;
       t.updateMatrixWorld(true);
-      let res=segmentBoxHit(_aimOrigin,_aimEnd,worldBodyBox(t,0));
+      if(u.headBone) u.headBone.updateMatrixWorld(true);
+      if(u.neckBone) u.neckBone.updateMatrixWorld(true);
+      let res=segmentBodyHit(_aimOrigin,_aimEnd,t,0);
       const hs=targetHeadSphere(t);
       if(hs){ const hr=segmentSphereHit(_aimOrigin,_aimEnd,hs.center,hs.radius); if(hr && (!res || hr.t<res.t)) res=hr; }
       if(res) list.push({t:res.t});
