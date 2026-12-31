@@ -2,21 +2,24 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>762mermi · 7.62mm Sniper Oyunu</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e63946' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e63946'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#0a0a0c; --panel:#141418; --line:#2a2a30; --fg:#f2f2f2; --red:#e63946; --red2:#ff5a66; --gold:#d4af37; --muted:#8a8a92; }
+  :root { --bg:#0a0a0c; --panel:#141418; --line:#2a2a30; --fg:#f2f2f2; --red:#e63946; --red2:#ff5a66; --gold:#d4af37; --muted:#8a8a92;
+    --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif; }
-  #gameCanvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
+  html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif;
+    touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #gameCanvas, canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; cursor:crosshair; }
   .hidden { display:none !important; }
-  #menu { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(180deg,#4fa3ff 0%,#bfe3ff 55%,#ffe6c7 100%); text-align:center; padding:24px; }
+  #menu { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(180deg,#4fa3ff 0%,#bfe3ff 55%,#ffe6c7 100%); text-align:center;
+    padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); overflow-y:auto; touch-action:manipulation; }
   .logo { font-weight:900; letter-spacing:-2px; line-height:0.9; }
   .logo .a { color:var(--red); font-size:clamp(72px,18vw,160px); text-shadow:0 4px 0 #fff; }
   .logo .b { color:var(--fg); font-size:clamp(36px,9vw,80px); margin-left:6px; }
   .subtitle { color:var(--muted); margin:14px 0 36px; font-size:clamp(14px,3vw,20px); letter-spacing:1px; }
-  .menuBtn { width:min(320px,86vw); padding:16px 20px; margin:8px 0; background:var(--panel); color:var(--fg); border:1px solid var(--line); font-size:16px; font-weight:600; letter-spacing:0.5px; cursor:pointer; transition:background .15s,border-color .15s,transform .1s; }
+  .menuBtn { width:min(320px,86vw); min-height:48px; padding:14px 20px; margin:8px 0; background:var(--panel); color:var(--fg); border:1px solid var(--line); font-size:16px; font-weight:600; letter-spacing:0.5px; cursor:pointer; touch-action:manipulation; transition:background .15s,border-color .15s,transform .1s; }
   .menuBtn:hover { background:#1d1d24; border-color:var(--red); }
   .menuBtn:active { transform:scale(0.98); }
   .menuBtn.primary { background:var(--red); border-color:var(--red); }
@@ -25,7 +28,7 @@
   .bests b { color:var(--fg); }
   .hint { margin-top:18px; color:#555; font-size:12px; max-width:420px; }
   #hud { position:fixed; inset:0; z-index:5; pointer-events:none; }
-  .hudTop { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:10px; font-size:13px; flex-wrap:wrap; }
+  .hudTop { position:absolute; top:calc(10px + var(--sat)); left:calc(10px + var(--sal)); right:calc(10px + var(--sar)); display:flex; justify-content:space-between; gap:8px; font-size:13px; flex-wrap:wrap; }
   .hudBox { background:rgba(20,20,24,0.7); border:1px solid var(--line); padding:8px 12px; backdrop-filter:blur(2px); }
   .hudBox .label { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:1px; }
   .hudBox .val { font-size:18px; font-weight:700; margin-top:2px; }
@@ -41,7 +44,7 @@
   .crosshair::before,.crosshair::after { content:""; position:absolute; background:rgba(255,255,255,0.85); }
   .crosshair::before { left:10px; top:0; width:2px; height:22px; }
   .crosshair::after { top:10px; left:0; height:2px; width:22px; }
-  #cancelZone { position:absolute; bottom:24px; left:24px; width:96px; height:96px; border:2px solid var(--red); background:rgba(230,57,70,0.15); color:var(--red2); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; letter-spacing:1px; pointer-events:auto; user-select:none; }
+  #cancelZone { position:absolute; bottom:calc(18px + var(--sab)); right:calc(18px + var(--sar)); width:clamp(112px,24vmin,150px); height:clamp(112px,24vmin,150px); border:2px solid var(--red); border-radius:14px; background:rgba(230,57,70,0.18); color:var(--red2); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:clamp(15px,4vmin,20px); letter-spacing:1.5px; pointer-events:auto; user-select:none; -webkit-user-select:none; touch-action:none; }
   #cancelZone.hover { background:rgba(230,57,70,0.45); }
   #scopeOverlay { position:fixed; inset:0; z-index:4; pointer-events:none; background:radial-gradient(circle at center,transparent 26%,rgba(0,0,0,0.5) 40%,rgba(0,0,0,0.9) 62%,#000 78%); display:none; }
   #scopeOverlay.on { display:block; }
@@ -50,7 +53,8 @@
   #hitmarker::before,#hitmarker::after { content:""; position:absolute; background:var(--red2); }
   #hitmarker::before { left:19px; top:0; width:2px; height:40px; transform:rotate(45deg); }
   #hitmarker::after { left:19px; top:0; width:2px; height:40px; transform:rotate(-45deg); }
-  #endScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; padding:24px; }
+  #endScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto;
+    padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
   #endScreen h2 { color:var(--red2); font-size:clamp(28px,6vw,48px); margin:0 0 16px; }
   .summary { background:var(--panel); border:1px solid var(--line); padding:20px 28px; min-width:min(360px,90vw); line-height:2; }
   .summary .row { display:flex; justify-content:space-between; gap:24px; }
@@ -59,6 +63,32 @@
   .record { color:var(--gold); font-weight:700; margin:14px 0; }
   .endBtns { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .popup { position:fixed; pointer-events:none; z-index:7; font-weight:900; font-size:20px; color:#ff5a66; text-shadow:0 0 6px #000; transition:transform .9s ease-out, opacity .9s ease-out; }
+  @media (max-width: 640px) {
+    .hudTop { gap:4px; font-size:11px; }
+    .hudBox { flex:1 1 0; min-width:0; padding:5px 3px; text-align:center; }
+    .hudBox .label { font-size:8px; letter-spacing:0.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .hudBox .val { font-size:clamp(12px,3.3vw,16px); margin-top:1px; white-space:nowrap; }
+  }
+  @media (max-height: 480px) {
+    #menu, #endScreen { justify-content:flex-start; }
+    #menu { padding-top:calc(8px + var(--sat)); }
+    .logo .a { font-size:clamp(38px,13vh,72px); }
+    .logo .b { font-size:clamp(20px,7vh,38px); }
+    .subtitle { margin:4px 0 10px; font-size:12px; }
+    .menuBtn { padding:10px 18px; margin:4px 0; font-size:14px; min-height:48px; }
+    .bests { margin-top:8px; font-size:11px; line-height:1.5; }
+    .hint { display:none; }
+    #endScreen h2 { font-size:clamp(20px,6vh,32px); margin:0 0 6px; }
+    .summary { padding:10px 18px; line-height:1.45; font-size:13px; min-width:min(360px,90vw); }
+    .record { margin:6px 0; }
+    .endBtns { margin-top:10px; }
+    .hudTop { top:calc(6px + var(--sat)); }
+    .hudBox { padding:4px 10px; flex:0 1 auto; }
+    .hudBox .label { font-size:9px; }
+    .hudBox .val { font-size:15px; }
+    .hudCenter { top:52%; }
+    #focusRing, #focusSvg { width:64px; height:64px; }
+  }
 </style>
 </head>
 <body>
@@ -119,6 +149,13 @@
   function sfxFocus(){ ensureAudio(); playNoise(0.25,1200,0.18,'bandpass'); }
   function sfxClick(){ ensureAudio(); playTone(660,0.06,0.2,'square'); }
   function sfxExplode(){ ensureAudio(); playNoise(0.4,300,0.7,'lowpass'); playTone(60,0.4,0.6,'sawtooth',20); }
+  // Mobil tarayicilarda ses kilidini ilk dokunusta ac.
+  function unlockAudioOnGesture(){ ensureAudio(); }
+  window.addEventListener('pointerdown', unlockAudioOnGesture, {passive:true});
+  window.addEventListener('touchstart', unlockAudioOnGesture, {passive:true});
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) ensureAudio(); });
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, {passive:false});
+  document.addEventListener('touchmove', function(e){ if(e.touches.length>1) e.preventDefault(); }, {passive:false});
 
   const canvas=document.getElementById('gameCanvas');
   const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -136,7 +173,15 @@
   const skyTex=new THREE.CanvasTexture(skyCanvas);
   scene.background=skyTex;
   scene.fog=new THREE.Fog(0xcfe8ff,90,320);
-  const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,600);
+  const BASE_FOV=75, PORTRAIT_MIN_HFOV=THREE.MathUtils.degToRad(52);
+  function getBaseFov(){
+    const a=window.innerWidth/Math.max(1,window.innerHeight);
+    if(a>=1) return BASE_FOV;
+    // Dikey ekranda yatay gorus alani daralmasin: en az ~52 derece yatay FOV.
+    const vf=2*Math.atan(Math.tan(PORTRAIT_MIN_HFOV/2)/a);
+    return Math.min(100, Math.max(BASE_FOV, THREE.MathUtils.radToDeg(vf)));
+  }
+  const camera=new THREE.PerspectiveCamera(getBaseFov(),window.innerWidth/window.innerHeight,0.1,600);
   camera.position.set(0,2.3,2.6);
   camera.lookAt(0,1.3,-22);
   const BASE_PITCH=Math.atan2(1.3-2.3,24.6);
@@ -250,7 +295,7 @@
   let wind={speed:0.8, angle:Math.random()*Math.PI*2};
   let aimActive=false, aimYaw=0, aimPitch=0;
   let camPunch=0;
-  let dragStartX=0, dragStartY=0;
+  let dragStartX=0, dragStartY=0, aimPointerId=null;
   let lastMoveTime=0, holdStillTime=0;
   let focusProgress=0, focused=false, cancelHover=false;
   let gameTime=0;
@@ -274,7 +319,9 @@
   const bestClassicEl=document.getElementById('bestClassic');
   const bestTimedEl=document.getElementById('bestTimed');
 
-  function loadBests(){ bestClassicEl.textContent=localStorage.getItem('762mermi_best_classic')||'0'; bestTimedEl.textContent=localStorage.getItem('762mermi_best_timed')||'0'; }
+  function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function loadBests(){ bestClassicEl.textContent=storeGet('762mermi_best_classic')||'0'; bestTimedEl.textContent=storeGet('762mermi_best_timed')||'0'; }
   loadBests();
 
   function showPopup(text, worldPos, color){
@@ -467,7 +514,7 @@
     gltfTotal=Object.keys(GLTF_FILES).length;
     const loader=new THREE.GLTFLoader();
     Object.keys(GLTF_FILES).forEach(key=>{
-      loader.load(GLTF_FILES[key], function(gltf){
+      loader.load(encodeURI(GLTF_FILES[key]), function(gltf){
         const model=gltf.scene || (gltf.scenes&&gltf.scenes[0]);
         if(!model){ console.warn('No scene in', GLTF_FILES[key]); return; }
         model.updateMatrixWorld(true);
@@ -584,7 +631,7 @@
     }
     if(typeof THREE.GLTFLoader!=='function'){ useRifle(buildProceduralSniper(), true); return; }
     const loader=new THREE.GLTFLoader();
-    loader.load('Zombie Apocalypse Kit - March 2024/Weapons/glTF/Rifle.gltf', function(gltf){
+    loader.load(encodeURI('Zombie Apocalypse Kit - March 2024/Weapons/glTF/Rifle.gltf'), function(gltf){
       const rifle=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
       if(!rifle){ useRifle(buildProceduralSniper(), true); return; }
       rifle.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; });
@@ -595,7 +642,7 @@
     if(playerChar) return;
     if(typeof THREE.GLTFLoader!=='function') return;
     const loader=new THREE.GLTFLoader();
-    loader.load('assets/chars/Characters_Matt_SingleWeapon.gltf', function(gltf){
+    loader.load(encodeURI('assets/chars/Characters_Matt_SingleWeapon.gltf'), function(gltf){
       if(playerChar) return;
       const model=gltf.scene || (gltf.scenes&&gltf.scenes[0]);
       if(!model) return;
@@ -808,9 +855,9 @@
     document.getElementById('endAcc').textContent=acc+'%';
     document.getElementById('endCombo').textContent=bestCombo;
     const key=gameMode==='classic'?'762mermi_best_classic':'762mermi_best_timed';
-    const prev=parseInt(localStorage.getItem(key)||'0',10);
+    const prev=parseInt(storeGet(key)||'0',10);
     let isRecord=false;
-    if(score>prev){ localStorage.setItem(key,String(score)); isRecord=true; }
+    if(score>prev){ storeSet(key,String(score)); isRecord=true; }
     const recEl=document.getElementById('newRecord');
     if(isRecord) recEl.classList.remove('hidden'); else recEl.classList.add('hidden');
     loadBests();
@@ -854,6 +901,7 @@
     const bullet={pos:origin.clone(),prevPos:origin.clone(),vel:vel,mesh:mesh,trail:trail,trailPoints:[origin.clone()],alive:true,time:0,focused:focused};
     bullets.push(bullet);
     sfxShot();
+    navigator.vibrate?.(18);
     camPunch=0.12;
     recoil=1;
     if(playerChar && playerChar.userData && playerChar.userData.muzzle){
@@ -872,18 +920,18 @@
     updateAmmoDisplay();
   }
 
-  function cancelAim(){
-    aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
+    function cancelAim(){
+    aimActive=false; aimPointerId=null; focusProgress=0; focused=false; holdStillTime=0;
     scopeEl.classList.remove('on');
   }
-
   function getPos(e){ return {x:e.clientX, y:e.clientY}; }
   function onPointerDown(e){
     if(window._mode!=='playing') return;
     if(e.button===2){ if(aimActive) cancelAim(); e.preventDefault(); return; }
     if(e.button!==0 && e.pointerType==='mouse') return;
+    if(aimActive) return;
     ensureAudio();
-    aimActive=true; aimYaw=0; aimPitch=0;
+    aimActive=true; aimPointerId=e.pointerId; aimYaw=0; aimPitch=0;
     const p=getPos(e);
     dragStartX=p.x; dragStartY=p.y;
     lastMoveTime=performance.now()/1000;
@@ -893,12 +941,15 @@
   }
   function onPointerMove(e){
     if(window._mode!=='playing') return;
-    if(!aimActive) return;
+    if(!aimActive || e.pointerId!==aimPointerId) return;
     const p=getPos(e);
     const dx=p.x-dragStartX;
     const dy=p.y-dragStartY;
-    const zoomFactor=Math.max(0.25, camera.fov/75);
-    const sens=0.0025*zoomFactor;
+    // Hassasiyet ekranin kisa kenarina gore olceklenir (kucuk ekranda ne hantal ne asiri hizli).
+    const minDim=Math.max(280, Math.min(window.innerWidth, window.innerHeight));
+    const sizeScale=Math.max(0.75, Math.min(2.2, 760/minDim));
+    const zoomFactor=Math.max(0.25, camera.fov/getBaseFov());
+    const sens=0.0025*zoomFactor*sizeScale;
     aimYaw=-dx*sens;
     aimPitch=-dy*sens;
     aimYaw=Math.max(-0.7,Math.min(0.7,aimYaw));
@@ -913,16 +964,25 @@
     if(window._mode!=='playing') return;
     if(e.button===2) return;
     if(!aimActive) return;
+    if(aimPointerId!==null && e.pointerId!==aimPointerId) return;
     const p=getPos(e);
     const rect=cancelEl.getBoundingClientRect();
     const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
+    aimPointerId=null;
     if(over || cancelHover){ cancelAim(); }
     else { fire(); }
     cancelEl.classList.remove('hover');
   }
+  function onPointerCancel(e){
+    if(!aimActive) return;
+    if(aimPointerId!==null && e.pointerId!==aimPointerId) return;
+    cancelAim(); cancelEl.classList.remove('hover');
+  }
   renderer.domElement.addEventListener('pointerdown',onPointerDown);
   window.addEventListener('pointermove',onPointerMove);
   window.addEventListener('pointerup',onPointerUp);
+  window.addEventListener('pointercancel',onPointerCancel);
+  window.addEventListener('blur',function(){ if(aimActive) cancelAim(); });
   window.addEventListener('contextmenu',e=>{ if(window._mode==='playing'){ e.preventDefault(); if(aimActive) cancelAim(); } });
 
   function targetCenter(t){ const c=t.position.clone(); c.y += (t.userData.aimY||0); return c; }
@@ -1082,6 +1142,7 @@
         const isBarrel=!!u.explodes;
         const isEnemy=u.type==='enemy';
         const isHeadshot=isEnemy && hit.part==='HEAD';
+        if(isHeadshot || isBarrel){ navigator.vibrate?.([25, 30, 35]); }
         const center=hit.point.clone();
         const tName=u.name||u.type||'target';
         console.log('SHOT result: '+(isHeadshot?'HEAD':'BODY')+', '+tName+', hitY='+hit.point.y.toFixed(2));
@@ -1496,7 +1557,7 @@
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw+swayY;
     camera.rotation.x=BASE_PITCH+pitch+swayP+camPunch;
-    const targetFov=aimActive?18:75;
+    const targetFov=aimActive?18:getBaseFov();
     camera.fov+=(targetFov-camera.fov)*0.15;
     camera.updateProjectionMatrix();
   }
@@ -1629,7 +1690,7 @@
         if(!window._endPending){ window._endPending=true; setTimeout(()=>{ window._endPending=false; if(window._mode==='playing') endGame(); },600); }
       }
     } else {
-      camera.fov+=(75-camera.fov)*0.05;
+      camera.fov+=(getBaseFov()-camera.fov)*0.05;
       camera.rotation.x+=(BASE_PITCH-camera.rotation.x)*0.05;
       camera.rotation.y+=(0-camera.rotation.y)*0.05;
       camera.updateProjectionMatrix();
@@ -1664,12 +1725,14 @@
     menuEl.classList.remove('hidden');
     window._mode='menu';
   });
-  window.addEventListener('resize',()=>{
+  function handleResize(){
     camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
     renderer.setSize(window.innerWidth,window.innerHeight);
-  });
+  }
+  window.addEventListener('resize',handleResize);
+  window.addEventListener('orientationchange',function(){ setTimeout(handleResize,120); });
   loadBests();
 })();
 </script>
