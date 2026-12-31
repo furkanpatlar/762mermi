@@ -3156,6 +3156,9 @@
         if(isHeadshot) headshots++;
         registerZombieHit(isHeadshot);
         updateMissionBadge();
+        // Patlayici Uc: boss vurusunda da (olumcul olmayan) guvenli mini patlama.
+        const _bossShot=(opts && opts.shot) || null;
+        if(_bossShot && _bossShot.explosive && !isBarrel){ triggerUpgradeSplash(center, hitTarget); }
         updateHUD();
         return;
       }
@@ -3343,7 +3346,7 @@
         hit=checkHit(b);
       }
       if(hit){
-        applyHit(hit, b.vel, b.pierce ? {pierce:true, shot:b.shot} : null);
+        applyHit(hit, b.vel, {pierce:!!b.pierce, shot:b.shot});
         const hu=hit.target.userData||{};
         if(b.pierce){
           b.pierceHits.push(hit);
@@ -3579,20 +3582,27 @@
     showPopup('MİNİ PATLAMA!', center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffd700');
     sfxExplode();
     triggerShake(0.09,0.16);
+    // Sivil koruması: siviller ve variller asla etkilenmez.
+    let _civSkip=0;
+    for(const _c of targets){ const _uc=_c.userData||{}; if(_uc.type==='civilian'){ const _dc=Math.hypot(_c.position.x-center.x,_c.position.z-center.z); if(_dc<=3.2) _civSkip++; } }
     for(const t2 of targets){
       const u2=t2.userData||{};
+      if(u2.type==='civilian') continue; // sivile asla dokunma
       if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
       const d2=Math.hypot(t2.position.x-center.x, t2.position.z-center.z);
       if(d2>3.2) continue;
       if(u2.boss){
         u2.hp=Math.max(1,(u2.hp||5)-1); updateBossBar();
       } else {
+        // Tuplu zombi korumasi: kendi tehlikeli gaz tupu patlamasini tetikleme.
+        u2.tube=false; u2.explodes=false;
         u2.hit=true; u2.dead=true; u2.deathT=0;
         spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
         score+=Math.round((u2.value||180)*0.75);
         checkLastSecondBonus(t2.position.clone());
       }
     }
+    try { window._lastSplash='splash: upgrade | civSkip: '+_civSkip; } catch(e){}
   }
   function applyExplosiveSplash(center, hitTarget){ return triggerUpgradeSplash(center, hitTarget); }
   function applyBarrelExplosion(center, barrel, chainDepth, ignoreCivilians){
@@ -3600,6 +3610,7 @@
     ignoreCivilians=!!ignoreCivilians;
     const RADIUS=6.5;
     shockRing(center, 0xff6600, RADIUS);
+    const _splashType=(barrel && barrel.userData && barrel.userData.tube)?'tube':'barrel';
     let killed=0, scoreGain=0;
     const chainTargets=[];
     for(const t of targets){
@@ -3638,18 +3649,26 @@
       }
     }
     // Patlama menzilinde sivil kaldiysa o da hasar alir / bolum kaybedilir.
-    if(!ignoreCivilians){
+    let _civSkipB=0;
     for(const t of targets){
       const u=t.userData||{};
       if(u.type!=='civilian' || u.hit) continue;
       const cp=new THREE.Vector3(); t.getWorldPosition(cp);
       if(Math.hypot(cp.x-center.x, cp.z-center.z)<=RADIUS){
+        if(ignoreCivilians){ _civSkipB++; continue; }
         u.hit=true;
         console.log('Sivil patlamada kaldi:', u.name);
         loseChapter('Sivili vurdun!');
       }
     }
+    if(ignoreCivilians){
+      // civSkip count all civilians in radius (already counted above for affected; recount for total in radius)
     }
+    // Toplam sivil sayisi (menzildeki)
+    let _civTotal=0;
+    for(const t of targets){ const u=t.userData||{}; if(u.type!=='civilian') continue; const cp=new THREE.Vector3(); t.getWorldPosition(cp); if(Math.hypot(cp.x-center.x,cp.z-center.z)<=RADIUS) _civTotal++; }
+    if(ignoreCivilians) _civSkipB=_civTotal;
+    try { window._lastSplash='splash: '+_splashType+' | civSkip: '+_civSkipB; } catch(e){}
     if(killed){
       barrelKillsChapter+=killed;
       updateMissionBadge();
@@ -4281,7 +4300,7 @@
       if(DEBUG_HITBOX && debugStripEl){
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
-        debugStripEl.textContent='BUILD: fix-smooth-3\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-');
+        debugStripEl.textContent='BUILD: fix-splash-4\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0');
       }
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
