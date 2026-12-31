@@ -210,7 +210,9 @@
   <button class="menuBtn primary" id="btnPlay" disabled>OYNA · BÖLÜM 1</button>
   <button class="menuBtn hidden" id="btnFresh" disabled>BAŞTAN BAŞLA</button>
   <button class="menuBtn" id="btnShareMenu">SKORU PAYLAŞ</button>
+  <button class="menuBtn" id="btnLang" style="min-height:40px;width:auto;padding:8px 18px;margin:6px 0;">TR / EN</button>
   <div class="bests">En yüksek bölüm: <b id="bestChapter">0</b><br>En yüksek skor: <b id="bestScore">0</b></div>
+  <div id="creditsLine" style="margin-top:12px;color:rgba(35,22,18,0.6);font-size:11px;">Credits: Quaternius — Ultimate Platformer Pack (CC0 1.0)</div>
   <div id="achievementBox" class="bests"></div>
   <div id="checkpointBox"></div>
   <div class="hint">Kırmızı halkalı zombileri vur, yeşil halkalı sivillere ateş etme. Basılı tut = dürbün, bırak = ateş. Kafadan vuruş +1 mermi.</div>
@@ -275,6 +277,7 @@
 <div id="pauseScreen" class="hidden">
   <h2>DURAKLATILDI</h2>
   <div id="pauseCheckpointBox"></div>
+  <button class="menuBtn" id="btnLangPause" style="min-height:40px;width:auto;padding:8px 18px;margin:6px 0;">TR / EN</button>
   <div class="endBtns">
     <button class="menuBtn primary" id="btnResume">DEVAM ET</button>
     <button class="menuBtn primary" id="btnRestartChapter">BÖLÜMÜ YENİDEN BAŞLAT</button>
@@ -463,6 +466,7 @@
     return pool.slice(0,3);
   }
   function openUpgradeScreen(target){
+    if(upgradeScreenEl){ const _h=upgradeScreenEl.querySelector('h2'); if(_h) _h.textContent=t('upgrade.title'); const _p=upgradeScreenEl.querySelector('.upgSub'); if(_p) _p.textContent=t('upgrade.sub'); }
     upgradeTargetChapter=(target!==undefined && target!==null)?target:upgradeTargetChapter;
     const choices=pickUpgradeChoices();
     if(!choices.length || !upgradeScreenEl || !upgradeGridEl){ const _t=upgradeTargetChapter; upgradeTargetChapter=null; startChapter(_t!==null?_t:(chapter+1)); return; }
@@ -472,7 +476,7 @@
       const btn=document.createElement('button');
       btn.className='upgCard';
       btn.type='button';
-      btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+def.name+'</div><div class="ucLvl">Sv.'+nextLv+(nextLv===2?' · YÜKSELTME':' · YENİ')+'</div><div class="ucDesc">'+(nextLv>=2?def.desc2:def.desc1)+'</div></div>';
+      btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+def.name+'</div><div class="ucLvl">'+t('upgrade.level',{n:nextLv})+(nextLv===2?(' · '+t('upgrade.upgrade')):(' · '+t('upgrade.new')))+'</div><div class="ucDesc">'+(nextLv>=2?def.desc2:def.desc1)+'</div></div>';
       btn.addEventListener('click',()=>{
         ensureAudio(); sfxUpgrade();
         upgrades[def.id]=Math.min(2, nextLv);
@@ -726,10 +730,120 @@
   const btnSharePauseEl=document.getElementById('btnSharePause');
   const btnShareEndEl=document.getElementById('btnShareEnd');
   const btnShareMenuEl=document.getElementById('btnShareMenu');
+  const btnLangEl=document.getElementById('btnLang');
+  const btnLangPauseEl=document.getElementById('btnLangPause');
+  const creditsLineEl=document.getElementById('creditsLine');
   const firstShotGuideEl=document.getElementById('firstShotGuide');
+  function applyTranslations(){
+    try{
+      if(btnLangEl) btnLangEl.textContent='TR / EN';
+      if(btnLangPauseEl) btnLangPauseEl.textContent='TR / EN';
+      if(creditsLineEl) creditsLineEl.textContent=t('menu.credits');
+      if(loadTextEl && loadDone < 10) loadTextEl.textContent=t('menu.loading',{a:loadDone,b:LOAD_TOTAL});
+      if(firstShotGuideEl && !firstShotGuideEl.classList.contains('hidden')) firstShotGuideEl.textContent=t('firstShotGuide');
+    }catch(e){}
+  }
 
   function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  // --- I18N: TR/EN dil destegi (0 KB dis dosya) ---
+  const I18N = {
+    tr: {
+      'menu.title':'762mermi', 'menu.subtitle':'Sivili Koru · Nefesini tut, 7.62\'yi gönder.',
+      'menu.play':'OYNA · BÖLÜM 1', 'menu.continue':'DEVAM ET · BÖLÜM {n}', 'menu.test':'TEST · BÖLÜM {n}',
+      'menu.fresh':'BAŞTAN BAŞLA', 'menu.share':'SKORU PAYLAŞ', 'menu.lang':'TR / EN',
+      'menu.bestChapter':'En yüksek bölüm: {n}', 'menu.bestScore':'En yüksek skor: {n}',
+      'menu.achievements':'Rozetler: {v}', 'menu.hint':'Kırmızı halkalı zombileri vur, yeşil halkalı sivillere ateş etme. Basılı tut = dürbün, bırak = ateş. Kafadan vuruş +1 mermi.',
+      'menu.loading':'Modeller yükleniyor... {a}/{b}', 'menu.ready':'Hazır', 'menu.credits':'Credits: Quaternius — Ultimate Platformer Pack (CC0 1.0)',
+      'hud.chapter':'Bölüm', 'hud.zombie':'Zombi', 'hud.ammo':'Mermi', 'hud.score':'Puan', 'hud.wind':'Rüzgar',
+      'hud.combo':'KOMBO', 'hud.pierceReady':'DELİCİ HAZIR', 'hud.mission':'GÖREV', 'hud.cancel':'İPTAL',
+      'game.level':'BÖLÜM', 'game.zombies':'ZOMBİ', 'game.ammo':'MERMİ', 'game.score':'PUAN', 'game.wind':'RÜZGAR',
+      'popup.headshot':'HEADSHOT!', 'popup.lastSecond':'SON ANDA!', 'popup.shield':'KALKAN!', 'popup.pierce':'DELİCİ',
+      'popup.missionDone':'GÖREV TAMAM! +300', 'popup.pierceX':'DELİCİ x{n}! +1 MERMİ', 'popup.points':'+{n}',
+      'upgrade.title':'YÜKSELTME SEÇ', 'upgrade.sub':'Bir güçlendirme kartı seç ve sonraki bölüme geç.',
+      'upgrade.new':'YENİ', 'upgrade.upgrade':'YÜKSELTME', 'upgrade.level':'Sv.{n}',
+      'end.winTitle':'BÖLÜM {n} TEMİZLENDİ!', 'end.loseTitle':'Oyun Bitti', 'end.chapter':'Bölüm', 'end.score':'Puan',
+      'end.headshot':'Headshot', 'end.mission':'Görev', 'end.ammoLeft':'Kalan Mermi', 'end.newRecord':'YENİ REKOR!',
+      'end.next':'YÜKSELTME SEÇ', 'end.infinite':'SONSUZ MOD (B11+)', 'end.retry':'TEKRAR DENE',
+      'end.restart':'BAŞTAN BAŞLA', 'end.restartPlay':'BAŞTAN OYNA', 'end.menu':'MENÜ', 'end.share':'SKORU PAYLAŞ',
+      'end.copied':'Kopyalandı!', 'end.seasonComplete':'SEZON 1 TAMAMLANDI!',
+      'pause.title':'DURAKLATILDI', 'pause.resume':'DEVAM ET', 'pause.restart':'BÖLÜMÜ YENİDEN BAŞLAT', 'pause.menu':'ANA MENÜ', 'pause.share':'SKORU PAYLAŞ',
+      'firstShot':'Basılı tut → nişan al → bırak', 'firstShotGuide':'Basılı tut → nişan al → bırak',
+      'escort.label':'TAHLİYE İLERLEMESİ', 'boss.label':'DEV CHUBBY · {a}/{b}',
+      'mission.done':'✓ {label} (+300)', 'mission.todo':'GÖREV: {label}{extra}',
+      'ach.firstBoss':'İlk Boss', 'ach.pierceMaster':'Delici Usta', 'ach.lastSecond':'Son Anda', 'ach.seasonFinal':'Sezon 1 Final',
+      'checkpoint.locked':'🔒 B{n}', 'checkpoint.unlocked':'B{n}', 'checkpoint.label':'B{n}',
+      'share.reach':'762mermi\'de Bölüm {x}\'e ulaştım! Skor: {y}, En iyi rekor: {bestSc} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/',
+      'share.seasonComplete':'762mermi SEZON 1 TAMAMLANDI! Bölüm {x}, Skor: {y}, En iyi rekor: {bestSc} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/',
+      'misc.ready':'Hazır', 'misc.bulletCamSkip':'DOKUN = GEÇ'
+    },
+    en: {
+      'menu.title':'762mermi', 'menu.subtitle':'Protect the civilian · Hold breath, send 7.62.',
+      'menu.play':'PLAY · CHAPTER 1', 'menu.continue':'CONTINUE · CHAPTER {n}', 'menu.test':'TEST · CHAPTER {n}',
+      'menu.fresh':'RESTART', 'menu.share':'SHARE SCORE', 'menu.lang':'TR / EN',
+      'menu.bestChapter':'Best chapter: {n}', 'menu.bestScore':'Best score: {n}',
+      'menu.achievements':'Badges: {v}', 'menu.hint':'Shoot red-ringed zombies, never green-ringed civilians. Hold = scope, release = fire. Headshot +1 ammo.',
+      'menu.loading':'Loading models... {a}/{b}', 'menu.ready':'Ready', 'menu.credits':'Credits: Quaternius — Ultimate Platformer Pack (CC0 1.0)',
+      'hud.chapter':'Chapter', 'hud.zombie':'Zombie', 'hud.ammo':'Ammo', 'hud.score':'Score', 'hud.wind':'Wind',
+      'hud.combo':'COMBO', 'hud.pierceReady':'PIERCE READY', 'hud.mission':'GOAL', 'hud.cancel':'CANCEL',
+      'game.level':'LEVEL', 'game.zombies':'ZOMBIES', 'game.ammo':'AMMO', 'game.score':'SCORE', 'game.wind':'WIND',
+      'popup.headshot':'HEADSHOT!', 'popup.lastSecond':'LAST SECOND!', 'popup.shield':'SHIELD!', 'popup.pierce':'PIERCE',
+      'popup.missionDone':'GOAL COMPLETE! +300', 'popup.pierceX':'PIERCE x{n}! +1 AMMO', 'popup.points':'+{n}',
+      'upgrade.title':'CHOOSE UPGRADE', 'upgrade.sub':'Pick a power card and move to the next chapter.',
+      'upgrade.new':'NEW', 'upgrade.upgrade':'UPGRADE', 'upgrade.level':'Lv.{n}',
+      'end.winTitle':'CHAPTER {n} CLEARED!', 'end.loseTitle':'Game Over', 'end.chapter':'Chapter', 'end.score':'Score',
+      'end.headshot':'Headshot', 'end.mission':'Goal', 'end.ammoLeft':'Ammo Left', 'end.newRecord':'NEW RECORD!',
+      'end.next':'CHOOSE UPGRADE', 'end.infinite':'ENDLESS MODE (B11+)', 'end.retry':'RETRY',
+      'end.restart':'RESTART', 'end.restartPlay':'PLAY AGAIN', 'end.menu':'MENU', 'end.share':'SHARE SCORE',
+      'end.copied':'Copied!', 'end.seasonComplete':'SEASON 1 COMPLETE!',
+      'pause.title':'PAUSED', 'pause.resume':'RESUME', 'pause.restart':'RESTART CHAPTER', 'pause.menu':'MAIN MENU', 'pause.share':'SHARE SCORE',
+      'firstShot':'Hold → aim → release', 'firstShotGuide':'Hold → aim → release',
+      'escort.label':'EVAC PROGRESS', 'boss.label':'BIG CHUBBY · {a}/{b}',
+      'mission.done':'✓ {label} (+300)', 'mission.todo':'GOAL: {label}{extra}',
+      'ach.firstBoss':'First Boss', 'ach.pierceMaster':'Pierce Master', 'ach.lastSecond':'Last Second', 'ach.seasonFinal':'Season 1 Final',
+      'checkpoint.locked':'🔒 B{n}', 'checkpoint.unlocked':'B{n}', 'checkpoint.label':'B{n}',
+      'share.reach':'I reached Chapter {x} in 762mermi! Score: {y}, Best record: {bestSc} — Can you beat it? https://furkanpatlar.github.io/762mermi/',
+      'share.seasonComplete':'762mermi SEASON 1 COMPLETE! Chapter {x}, Score: {y}, Best record: {bestSc} — Can you beat it? https://furkanpatlar.github.io/762mermi/',
+      'misc.ready':'Ready', 'misc.bulletCamSkip':'TAP = SKIP'
+    }
+  };
+  let currentLang = 'tr';
+  let lang = currentLang;
+  function detectLang(navLanguage, storedLang){
+    let s = storedLang;
+    if(s === undefined || s === null){
+      try { s = (typeof localStorage !== 'undefined') ? localStorage.getItem('lang') : null; } catch(e){ s = null; }
+    }
+    if(s === 'tr' || s === 'en') return s;
+    const nav = (navLanguage !== undefined && navLanguage !== null) ? navLanguage : (typeof navigator !== 'undefined' ? navigator.language : '');
+    return String(nav || '').toLowerCase().indexOf('tr') === 0 ? 'tr' : 'en';
+  }
+  function detectLanguage(a,b){ return detectLang(a,b); }
+  function getInitialLang(a,b){ return detectLang(a,b); }
+  function getLang(){ return currentLang; }
+  function setLang(l){
+    if(l !== 'tr' && l !== 'en') return currentLang;
+    currentLang = l; lang = l;
+    try { if(typeof localStorage !== 'undefined') localStorage.setItem('lang', l); } catch(e){}
+    try { if(typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = l; } catch(e){}
+    try { if(typeof applyTranslations === 'function') applyTranslations(); } catch(e){}
+    return currentLang;
+  }
+  function applyLang(l){ return setLang(l); }
+  function initLang(){ currentLang = detectLang(); lang = currentLang; setLang(currentLang); return currentLang; }
+  function t(key, vars){
+    const dict = I18N[currentLang] || I18N.tr;
+    let s = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : undefined;
+    if(s === undefined){ const fb = I18N.tr[key]; s = (fb !== undefined) ? fb : key; }
+    if(vars){ for(const k in vars){ if(Object.prototype.hasOwnProperty.call(vars,k)){ s = String(s).split('{'+k+'}').join(String(vars[k])); } } }
+    return s;
+  }
+  function buildShareText(chapter, score, bestChapter, bestScore){
+    const x = chapter; const y = score; const bestSc = bestScore;
+    if(bestChapter >= 10 || x >= 10) return t('share.seasonComplete', {x:x, y:y, bestSc:bestSc});
+    return t('share.reach', {x:x, y:y, bestSc:bestSc});
+  }
+  try { initLang(); } catch(e){ currentLang='tr'; lang='tr'; }
   function getWindAccel(){
     const gLv=upgLvl('gold');
     const windMult=(gLv>=2)?0.40:((gLv===1)?0.65:1.0);
@@ -794,7 +908,7 @@
         btn.type='button';
         btn.style.minHeight='40px'; btn.style.padding='8px 12px'; btn.style.margin='2px'; btn.style.border='1px solid var(--line)'; btn.style.background='var(--panel)'; btn.style.color='var(--fg)'; btn.style.cursor='pointer';
         const unlocked=isCheckpointUnlocked(n);
-        btn.textContent=unlocked?('B'+n):('🔒 B'+n);
+        btn.textContent=unlocked?t('checkpoint.unlocked',{n:n}):t('checkpoint.locked',{n:n});
         btn.disabled=!unlocked;
         if(!unlocked){ btn.style.opacity='0.42'; }
         btn.addEventListener('click', function(){ if(!unlocked) return; sfxClick(); startCheckpoint(n); });
@@ -819,14 +933,14 @@
     const dbgCh=(typeof location!=='undefined' && /[?&]debugChapter=(\d+)/.exec(location.search||''));
     const startCh=dbgCh?Math.max(1,parseInt(dbgCh[1],10)||1):nextChapter;
     if(btnPlayEl){
-      btnPlayEl.textContent=dbgCh?('TEST · BÖLÜM '+startCh):(bc>=1?('DEVAM ET · BÖLÜM '+nextChapter):'OYNA · BÖLÜM 1');
+      btnPlayEl.textContent=dbgCh?t('menu.test',{n:startCh}):(bc>=1?t('menu.continue',{n:nextChapter}):t('menu.play'));
       btnPlayEl.dataset.chapter=String(startCh);
     }
     if(btnFreshEl){ if(bc>=1) btnFreshEl.classList.remove('hidden'); else btnFreshEl.classList.add('hidden'); }
     const achBox=document.getElementById('achievementBox');
     if(achBox){
       const icons=achievements.map(id=>{ const d=ACHIEVEMENT_DEFS.find(x=>x.id===id); return d?(d.icon):'★'; }).join(' ');
-      achBox.textContent=achievements.length?('Rozetler: '+icons):'Rozetler: —';
+      achBox.textContent=achievements.length?(t('menu.achievements',{v:icons})):'Rozetler: —';
     }
     renderCheckpoints();
   }
@@ -835,7 +949,7 @@
   function setMuted(v){ muted=!!v; try{ localStorage.setItem('762mermi_muted', muted?'1':'0'); }catch(e){} updateMuteBtn(); }
   function toggleMute(){ setMuted(!muted); if(!muted) ensureAudio(); }
   function triggerShake(amp,dur){ if(amp>(shake.amp||0) || (shake.t||0)<=0){ shake.amp=amp; shake.dur=dur||0.18; shake.t=shake.dur; } }
-  function showFirstShotGuide(){ if(firstShotDone) return; if(chapter!==1) return; if(firstShotGuideEl) firstShotGuideEl.classList.remove('hidden'); }
+  function showFirstShotGuide(){ if(firstShotDone) return; if(chapter!==1) return; if(firstShotGuideEl){ firstShotGuideEl.textContent=t('firstShotGuide'); firstShotGuideEl.classList.remove('hidden'); } }
   function hideFirstShotGuide(){ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); if(!firstShotDone){ firstShotDone=true; try{ localStorage.setItem('762mermi_firstShotDone','1'); }catch(e){} } }
   function copyText(t){
     try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); return true; } }catch(e){}
@@ -847,24 +961,23 @@
     const y = finished ? score : (bestScore||0);
     const bestCh = bestChapter||0;
     const bestSc = bestScore||0;
-    let text='';
-    if(bestCh>=10 || x>=10){
-      text = "762mermi SEZON 1 TAMAMLANDI! Bölüm "+x+", Skor: "+y+", En iyi rekor: "+bestSc+" — Geçebilir misin? https://furkanpatlar.github.io/762mermi/";
-    } else {
-      text = "762mermi'de Bölüm "+x+"'e ulaştım! Skor: "+y+", En iyi rekor: "+bestSc+" — Geçebilir misin? https://furkanpatlar.github.io/762mermi/";
-    }
+    const text = buildShareText(x, y, bestCh, bestSc);
     if(navigator.share){
       navigator.share({title:'762mermi', text:text}).catch(function(){});
     } else {
       copyText(text);
-      if(btn){ btn.textContent='Kopyalandı!'; setTimeout(function(){ btn.textContent='SKORU PAYLAŞ'; }, 1500); }
+      if(btn){ btn.textContent=t('end.copied'); setTimeout(function(){ btn.textContent=t('end.share'); }, 1500); }
     }
   }
-  function pauseGame(){ if(window._mode!=='playing' || chapterEnding) return; paused=true; if(pauseScreenEl) pauseScreenEl.classList.remove('hidden'); }
+  function pauseGame(){ if(window._mode!=='playing' || chapterEnding) return; paused=true; if(pauseScreenEl){ const _h=pauseScreenEl.querySelector('h2'); if(_h) _h.textContent=t('pause.title'); pauseScreenEl.classList.remove('hidden'); } }
   function resumeGame(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); lastTime=performance.now()/1000; }
   function restartChapterFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); sfxClick(); startChapter(chapter); }
   function goMenuFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); goMenu(); }
   updateMuteBtn();
+  function toggleLang(){ setLang(currentLang==='tr'?'en':'tr'); applyTranslations(); refreshBests(); }
+  if(btnLangEl) btnLangEl.addEventListener('click', function(){ sfxClick(); toggleLang(); });
+  if(btnLangPauseEl) btnLangPauseEl.addEventListener('click', function(){ sfxClick(); toggleLang(); });
+  applyTranslations();
   window._mode='menu';
   // Ilk acilis yukleme kapisi: 8 karakter + playerChar + tufek (10 birim) hazir olmadan Oyna kilitli.
   const LOAD_TOTAL=10;
@@ -874,7 +987,7 @@
   const loadFillEl=document.getElementById('loadFill');
   function markLoaded(){
     loadDone=Math.min(LOAD_TOTAL, loadDone+1);
-    if(loadTextEl) loadTextEl.textContent=(loadDone>=LOAD_TOTAL?'Hazır':'Modeller yükleniyor... '+loadDone+'/'+LOAD_TOTAL);
+    if(loadTextEl) loadTextEl.textContent=(loadDone>=LOAD_TOTAL?t('menu.ready'):t('menu.loading',{a:loadDone,b:LOAD_TOTAL}));
     if(loadFillEl) loadFillEl.style.width=Math.round(loadDone/LOAD_TOTAL*100)+'%';
     if(loadDone>=LOAD_TOTAL && !assetsReady){
       assetsReady=true;
@@ -2352,7 +2465,7 @@
     window._mode='playing';
     renderUpgradeBadges();
     showFirstShotGuide();
-    showBanner('BÖLÜM '+chapter+' — '+plan.title);
+    showBanner(t('game.level')+' '+chapter+' — '+plan.title);
     const civNames=[];
     for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
     console.log('CHAPTER START:', chapter, 'mod='+currentModeType, 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
@@ -2379,7 +2492,7 @@
   function updatePierceBadge(){
     if(!pierceBadgeEl) return;
     if(pierceReady){
-      if(!pierceBadgeEl.classList.contains('ready')){ pierceBadgeEl.classList.add('ready'); pierceBadgeEl.innerHTML='DELİCİ HAZIR'; }
+      if(!pierceBadgeEl.classList.contains('ready')){ pierceBadgeEl.classList.add('ready'); pierceBadgeEl.innerHTML=t('hud.pierceReady'); }
     } else {
       const dots=comboCount>=2?'●●':(comboCount>=1?'●○':'○○');
       const html='<span class="pbLabel">KOMBO</span> <span class="pbDots">'+dots+'</span>';
@@ -2409,15 +2522,15 @@
       if(!missionDone){
         missionDone=true;
         score+=300;
-        showPopup('GÖREV TAMAM! +300', MAIN_CAM_POS.clone().add(new THREE.Vector3(-Math.sin(BASE_YAW)*8, -2.5, -Math.cos(BASE_YAW)*8)), '#7cff8a');
+        showPopup(t('popup.missionDone'), MAIN_CAM_POS.clone().add(new THREE.Vector3(-Math.sin(BASE_YAW)*8, -2.5, -Math.cos(BASE_YAW)*8)), '#7cff8a');
         sfxPierceReady();
         console.log('MISSION COMPLETE:', currentMission.label, '+300 bonus');
       }
       missionBadgeEl.classList.add('done');
-      missionBadgeEl.textContent='✓ '+currentMission.label+' (+300)';
+      missionBadgeEl.textContent=t('mission.done',{label:currentMission.label});
     } else {
       missionBadgeEl.classList.remove('done');
-      missionBadgeEl.textContent='GÖREV: '+currentMission.label+(tgt>1?' ('+cur+'/'+tgt+')':'');
+      missionBadgeEl.textContent=t('mission.todo',{label:currentMission.label, extra:(tgt>1?' ('+cur+'/'+tgt+')':'')});
     }
   }
   // Collateral odulu: tek mermiyle >=2 hedef (zombi veya zombi+varil).
@@ -2431,7 +2544,7 @@
     score+=(totalPts-prevPts);
     if(prevTier<2){ bulletsLeft++; }
     if(shot) shot.awarded=tier;
-    showPopup('DELİCİ x'+tier+'! +1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#ffb020');
+    showPopup(t('popup.pierceX',{n:tier})+'! +1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#ffb020');
     showPopup('+'+totalPts, center.clone().add(new THREE.Vector3(0,0.8,0)), '#ffd700');
     sfxCollateral(tier);
     if(tier>=2) triggerShake(0.1,0.16);
@@ -2490,7 +2603,7 @@
         endMissionEl.textContent=missionDone?('✓ '+currentMission.label+' (+300)'):('✗ '+currentMission.label);
         endMissionEl.style.color=missionDone?'#7cff8a':'#8a8a92';
       } else if(endMissionRowEl){ endMissionRowEl.classList.add('hidden'); }
-      endTitleEl.textContent='BÖLÜM '+chapter+' TEMİZLENDİ'+(winBannerSuffix?(' — '+winBannerSuffix):'!');
+      endTitleEl.textContent=t('end.winTitle',{n:chapter})+(winBannerSuffix?(' — '+winBannerSuffix):'');
       endTitleEl.className='win';
       if(endDebugLineEl) endDebugLineEl.classList.add('hidden');
       starsEl.textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
@@ -2501,16 +2614,16 @@
       btnRetryEl.classList.add('hidden');
       if(chapter===10){
         btnRestartEl.classList.remove('hidden');
-        btnNextEl.textContent='SONSUZ MOD (B11+)';
-        btnRestartEl.textContent='BAŞTAN OYNA';
+        btnNextEl.textContent=t('end.infinite');
+        btnRestartEl.textContent=t('end.restartPlay');
       } else {
         btnRestartEl.classList.add('hidden');
-        btnNextEl.textContent='YÜKSELTME SEÇ';
-        btnRestartEl.textContent='BAŞTAN BAŞLA';
+        btnNextEl.textContent=t('end.next');
+        btnRestartEl.textContent=t('end.restart');
       }
     } else {
       currentStars=0;
-      endTitleEl.textContent=reason||'Oyun Bitti';
+      endTitleEl.textContent=reason||t('end.loseTitle');
       endTitleEl.className='lose';
       if(endDebugLineEl){ endDebugLineEl.textContent='debug: '+(lastCivDeathReason||'unknown')+' | '+(window._lastSplash||'splash: none | civSkip: 0'); endDebugLineEl.classList.remove('hidden'); }
       starsEl.classList.add('hidden');
@@ -4575,7 +4688,7 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: fix-civ-death-6\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
+        debugStripEl.textContent='BUILD: pub-ready-7\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
       }
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
