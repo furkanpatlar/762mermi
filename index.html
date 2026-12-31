@@ -426,10 +426,24 @@
     const keys=Object.keys(upgrades).filter(k=>upgrades[k]>0);
     if(!keys.length || window._mode!=='playing'){ upgradeBadgesEl.classList.add('hidden'); upgradeBadgesEl.innerHTML=''; return; }
     upgradeBadgesEl.classList.remove('hidden');
-    upgradeBadgesEl.innerHTML=keys.slice(0,6).map(k=>{
+    let _html=keys.slice(0,6).map(k=>{
       const def=UPGRADE_DEFS.find(d=>d.id===k); if(!def) return '';
       return '<span class="upgPill">'+def.icon+(upgrades[k]>1?'2':'')+'</span>';
     }).join('');
+    if(upgrades.explosive>0 && window._mode==='playing'){
+      const _iv=upgLvl('explosive')>=2?2:3;
+      const _mod=shotCounter % _iv;
+      let _label='PATLAYICI ○○';
+      if(_iv===3){
+        if(_mod===1) _label='PATLAYICI ●○';
+        else if(_mod===2) _label='PATLAYICI HAZIR!';
+      } else {
+        if(_mod===0) _label='PATLAYICI ○';
+        else _label='PATLAYICI HAZIR!';
+      }
+      _html += '<span class="upgPill patlayiciBadge">'+_label+'</span>';
+    }
+    upgradeBadgesEl.innerHTML=_html;
   }
   function pickUpgradeChoices(){
     const unowned=UPGRADE_DEFS.filter(d=>upgLvl(d.id)===0);
@@ -632,6 +646,7 @@
   let dragStartX=0, dragStartY=0, aimPointerId=null;
   let lastMoveTime=0, holdStillTime=0;
   let aimStableX=0, aimStableY=0, aimHasStable=false;
+  let aimHistory=[]; let lastAimUpdateTime=0; let aimTargetYaw=0, aimTargetPitch=0;
   let focusProgress=0, focused=false, cancelHover=false;
   let gameTime=0;
   let paused=false;
@@ -800,6 +815,12 @@
       scene.add(m);
       particles.push({mesh:m, vel:vel, life:0.9+Math.random()*0.4, maxLife:1.3});
     }
+  }
+  // Patlama sok halkasi: altin (sivil guvenli) veya kirmizi/turuncu (sivil tehlikeli).
+  function shockRing(pos, color, maxScale){
+    const m=new THREE.Mesh(new THREE.TorusGeometry(1,0.08,8,40), new THREE.MeshBasicMaterial({color:color||0xffaa33, transparent:true, opacity:0.85, depthWrite:false}));
+    m.position.copy(pos); m.position.y=Math.max(0.35, pos.y); m.rotation.x=Math.PI/2; scene.add(m);
+    particles.push({mesh:m, vel:new THREE.Vector3(), life:0.42, maxLife:0.42, ring:true, maxScale:maxScale||3.4});
   }
   function confetti(pos, count){
     const colors=[0xef4444,0xfbbf24,0x3b82f6,0x10b981,0xec4899,0xffffff];
@@ -2678,6 +2699,7 @@
     const wasPierce=pierceReady;
     if(wasPierce){ pierceReady=false; updatePierceBadge(); }
     shotCounter++;
+    renderUpgradeBadges();
     const expLv=upgLvl('explosive');
     const isExplosiveTip=(expLv>=1 && (shotCounter % (expLv>=2?2:3) === 0));
     const shot={pierce:wasPierce, explosive:isExplosiveTip, hitCount:0, awarded:0};
@@ -2771,6 +2793,20 @@
     aimActive=false; aimPointerId=null; focusProgress=0; focused=false; holdStillTime=0;
     scopeEl.classList.remove('on');
   }
+  // Parmağı kaldırma anındaki son titreşimi engelle: son ~100 ms'de yalnızca <=6 px sürükleme varsa
+  // o pencerenin başındaki sabitlenmiş açıdan ateşle; aktif kaydırma varsa son açıyı kullan.
+  function applyLiftOffAim(){
+    if(!aimHistory || !aimHistory.length) return;
+    const now=performance.now()/1000;
+    const recent=aimHistory.filter(s=> s.t >= now-0.1);
+    if(recent.length<2) return;
+    const first=recent[0], last=recent[recent.length-1];
+    const disp=Math.hypot(last.x-first.x, last.y-first.y);
+    if(disp<=6){ aimYaw=first.yaw; aimPitch=first.pitch; }
+    else { aimYaw=last.yaw; aimPitch=last.pitch; }
+  }
+  // Test/yardımcı adlar.
+  function liftOffProtection(){ return applyLiftOffAim(); }
   function getPos(e){ return {x:e.clientX, y:e.clientY}; }
   function onPointerDown(e){
     if(window._mode!=='playing') return;
@@ -2795,6 +2831,7 @@
     const p=getPos(e);
     dragStartX=p.x; dragStartY=p.y;
     aimStableX=p.x; aimStableY=p.y; aimHasStable=true;
+    aimHistory=[]; lastAimUpdateTime=performance.now()/1000; aimTargetYaw=0; aimTargetPitch=0;
     lastMoveTime=performance.now()/1000;
     holdStillTime=0;
     scopeEl.classList.add('on');
@@ -2807,20 +2844,28 @@
     const p=getPos(e);
     const dx=p.x-dragStartX;
     const dy=p.y-dragStartY;
-    // Kisa dokunmatik titreşimleri nişanı bozmasın: yalnızca yeterli hareket varsa aim güncelle.
-    const jitterDist=Math.hypot(p.x-aimStableX, p.y-aimStableY);
-    if(jitterDist>=4 || !aimHasStable){
-      // Hassasiyet ekranin kisa kenarina gore olceklenir (kucuk ekranda ne hantal ne asiri hizli).
-      const minDim=Math.max(280, Math.min(window.innerWidth, window.innerHeight));
-      const sizeScale=Math.max(0.75, Math.min(2.2, 760/minDim));
-      const zoomFactor=Math.max(0.25, camera.fov/getBaseFov());
-      const sens=0.0025*zoomFactor*sizeScale;
-      aimYaw=-dx*sens;
-      aimPitch=-dy*sens;
-      aimYaw=Math.max(-0.7,Math.min(0.7,aimYaw));
-      aimPitch=Math.max(-0.6,Math.min(0.5,aimPitch));
-      aimStableX=p.x; aimStableY=p.y; aimHasStable=true;
-    }
+    // 4 px deadzone yok: 1 px ve alti hareket bile akici islenir.
+    // Hassasiyet ekranin kisa kenarina gore olceklenir (kucuk ekranda ne hantal ne asiri hizli).
+    const minDim=Math.max(280, Math.min(window.innerWidth, window.innerHeight));
+    const sizeScale=Math.max(0.75, Math.min(2.2, 760/minDim));
+    // Zoom/dar FOV acikken daha ince kontrol: FOV oranina gore hassasiyet olceklenir.
+    const zoomFactor=Math.max(0.25, camera.fov/getBaseFov());
+    const sens=0.0025*zoomFactor*sizeScale;
+    aimTargetYaw=-dx*sens;
+    aimTargetPitch=-dy*sens;
+    aimTargetYaw=Math.max(-0.7,Math.min(0.7,aimTargetYaw));
+    aimTargetPitch=Math.max(-0.6,Math.min(0.5,aimTargetPitch));
+    const now=performance.now()/1000;
+    const dt=Math.max(1e-4, now-lastAimUpdateTime);
+    // Kisa, kare hizindan bagimsiz yumusatma (gecikme hissettirmeden).
+    const smooth=Math.exp(-dt * 28);
+    aimYaw=aimYaw + (aimTargetYaw-aimYaw)*(1-smooth);
+    aimPitch=aimPitch + (aimTargetPitch-aimPitch)*(1-smooth);
+    aimStableX=p.x; aimStableY=p.y; aimHasStable=true;
+    lastAimUpdateTime=now;
+    aimHistory.push({t:now, x:p.x, y:p.y, yaw:aimYaw, pitch:aimPitch});
+    // Son ~200 ms tarihceyi tut.
+    while(aimHistory.length && aimHistory[0].t < now-0.2) aimHistory.shift();
     lastMoveTime=performance.now()/1000;
     const rect=cancelEl.getBoundingClientRect();
     const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
@@ -2839,7 +2884,7 @@
     aimPointerId=null;
     aimHasStable=false;
     if(over || cancelHover){ cancelAim(); }
-    else { fire(); }
+    else { applyLiftOffAim(); fire(); }
     cancelEl.classList.remove('hover');
   }
   function onPointerCancel(e){
@@ -3032,6 +3077,7 @@
       const shifts=[0];
       if(isEnemy && u.moving){ const mdx=u.lastDx||0; if(Math.abs(mdx)>1e-4) shifts.push(-mdx); }
       let pick=null;
+      let bestHead=null, bestBody=null;
       for(const ds of shifts){
         const box=worldBodyBox(t, ds);
         // Once HEAD kuresi (cati acisindan egik isinlarda kafa ustu/yani iskalanmasin).
@@ -3042,13 +3088,16 @@
             if(headRes){
               // Kafa kuresi zaten kafayi tam sariyor; alt sinir (boyun) kontrolu kaldirildi ki
               // dev kafali modelde agiz/cene vuruslari da HEAD sayilsin (boyun siniri kureyi kisaltmiyor).
-              if((!pick || headRes.t<pick.t)) pick={t:headRes.t,point:headRes.point,part:'HEAD',box:box};
+              if(!bestHead || headRes.t<bestHead.t) bestHead={t:headRes.t,point:headRes.point,part:'HEAD',box:box};
             }
           }
         }
         const res=segmentBodyHit(b.prevPos,b.pos,t,ds);
-        if(res && (!pick || res.t < pick.t - 0.01)) pick={t:res.t,point:res.point,part:'BODY',box:box};
+        if(res && (!bestBody || res.t<bestBody.t)) bestBody={t:res.t,point:res.point,part:'BODY',box:box};
       }
+      // Aynı hedefte HEAD varsa BODY asla ezemez (boyun/omuz cakismasi).
+      if(bestHead) pick=bestHead;
+      else if(bestBody) pick=bestBody;
       if(pick && (!best || pick.t<best.t)){
         best={target:t,t:pick.t,point:pick.point,part:pick.part,box:pick.box};
       }
@@ -3173,6 +3222,7 @@
     if(isEnemy){
       u.dead=true; u.deathT=0; u.hp=0;
       const rg=spawnRagdoll(hitTarget, center, isHeadshot, {dir:shotDir});
+      checkLastSecondBonus(center);
       // Arcade hit-flash: ortak materyali bozmadan sadece ragdoll klonunda 1-2 kare parlak beyaz/sari.
       if(rg && rg.mats && rg.mats.length){
         rg.flashT=0.06;
@@ -3228,23 +3278,7 @@
       burst(center, 0x333333, 8);
       // Patlayici Uc karti: her 3. (Sv.2: her 2.) atista 3.2m mini patlama, sivillere zarar vermez.
       if(pierceShot && pierceShot.explosive && !isBarrel){
-        burst(center, 0xff8800, 18);
-        showPopup('MİNİ PATLAMA!', center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffaa33');
-        sfxExplode();
-        triggerShake(0.09,0.16);
-        for(const t2 of targets){
-          const u2=t2.userData||{};
-          if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
-          const d2=Math.hypot(t2.position.x-center.x, t2.position.z-center.z);
-          if(d2>3.2) continue;
-          if(u2.boss){
-            u2.hp=Math.max(1,(u2.hp||5)-1); updateBossBar();
-          } else {
-            u2.hit=true; u2.dead=true; u2.deathT=0;
-            spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
-            score+=Math.round((u2.value||180)*0.75);
-          }
-        }
+        triggerUpgradeSplash(center, hitTarget);
       }
     } else {
       // eski hedef (yedek): artik kullanilmiyor
@@ -3523,9 +3557,49 @@
     while(ragdollParts.length>150){ const old=ragdollParts.shift(); scene.remove(old.mesh); }
     return null;
   }
-  function applyBarrelExplosion(center, barrel, chainDepth){
+  function checkLastSecondBonus(pos){
+    if(!pos) return;
+    for(const t of targets){
+      const u=t.userData||{};
+      if(u.type!=='civilian' || u.hit || u.dead) continue;
+      const cp=new THREE.Vector3(); t.getWorldPosition(cp);
+      if(Math.hypot(cp.x-pos.x, cp.z-pos.z)<=2.8){
+        score+=150;
+        showPopup('SON ANDA! +150', pos.clone().add(new THREE.Vector3(0,0.7,0)), '#7cff8a');
+        sfxHeadshotImpact();
+        break;
+      }
+    }
+  }
+  // Patlayici Uc mini patlamasi: sadece zombi/Boss, siviller ve variller etkilenmez.
+  function triggerUpgradeSplash(center, hitTarget){
+    center=center.clone();
+    burst(center, 0xffd700, 18);
+    shockRing(center, 0xffd700, 3.2);
+    showPopup('MİNİ PATLAMA!', center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffd700');
+    sfxExplode();
+    triggerShake(0.09,0.16);
+    for(const t2 of targets){
+      const u2=t2.userData||{};
+      if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
+      const d2=Math.hypot(t2.position.x-center.x, t2.position.z-center.z);
+      if(d2>3.2) continue;
+      if(u2.boss){
+        u2.hp=Math.max(1,(u2.hp||5)-1); updateBossBar();
+      } else {
+        u2.hit=true; u2.dead=true; u2.deathT=0;
+        spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
+        score+=Math.round((u2.value||180)*0.75);
+        checkLastSecondBonus(t2.position.clone());
+      }
+    }
+  }
+  function applyExplosiveSplash(center, hitTarget){ return triggerUpgradeSplash(center, hitTarget); }
+  function applyBarrelExplosion(center, barrel, chainDepth, ignoreCivilians){
     chainDepth=chainDepth||0;
+    ignoreCivilians=!!ignoreCivilians;
     const RADIUS=6.5;
+    shockRing(center, 0xff6600, RADIUS);
     let killed=0, scoreGain=0;
     const chainTargets=[];
     for(const t of targets){
@@ -3543,6 +3617,7 @@
         spawnRagdoll(t, hp, false, {explosion:true, origin:center.clone()});
         spawnGibs(hp, t, false);
         killed++; scoreGain+=u.value;
+        checkLastSecondBonus(ep.clone());
         showPopup('+'+u.value, hp, '#ffaa33');
         burst(hp, 0xff6600, 8);
       } else if(u.type==='barrel'){
@@ -3558,11 +3633,12 @@
         burst(bp, 0x555555, 8);
         showPopup('BUM!', bp, '#ffaa33');
         sfxBigExplosion();
-        const sub=applyBarrelExplosion(ch.pos, ch.t, chainDepth+1);
+        const sub=applyBarrelExplosion(ch.pos, ch.t, chainDepth+1, ignoreCivilians);
         killed+=sub.killed; scoreGain+=sub.score;
       }
     }
     // Patlama menzilinde sivil kaldiysa o da hasar alir / bolum kaybedilir.
+    if(!ignoreCivilians){
     for(const t of targets){
       const u=t.userData||{};
       if(u.type!=='civilian' || u.hit) continue;
@@ -3572,6 +3648,7 @@
         console.log('Sivil patlamada kaldi:', u.name);
         loseChapter('Sivili vurdun!');
       }
+    }
     }
     if(killed){
       barrelKillsChapter+=killed;
@@ -3818,12 +3895,20 @@
   function updateParticles(dt){
     for(let i=particles.length-1;i>=0;i--){
       const p=particles[i];
-      p.vel.y-=12*dt;
-      p.mesh.position.add(p.vel.clone().multiplyScalar(dt));
-      p.life-=dt;
-      const s=Math.max(0.1, p.life/p.maxLife);
-      p.mesh.scale.setScalar(s);
-      if(p.spin){ p.mesh.rotation.x+=p.spin*dt; p.mesh.rotation.y+=p.spin*0.7*dt; }
+      if(p.ring){
+        p.life-=dt;
+        const u=1-Math.max(0,p.life/p.maxLife);
+        const sc=1+u*(p.maxScale||3.4);
+        p.mesh.scale.set(sc,sc,1);
+        if(p.mesh.material) p.mesh.material.opacity=Math.max(0,0.85*(1-u));
+      } else {
+        p.vel.y-=12*dt;
+        p.mesh.position.add(p.vel.clone().multiplyScalar(dt));
+        p.life-=dt;
+        const s=Math.max(0.1, p.life/p.maxLife);
+        p.mesh.scale.setScalar(s);
+        if(p.spin){ p.mesh.rotation.x+=p.spin*dt; p.mesh.rotation.y+=p.spin*0.7*dt; }
+      }
       if(p.life<=0){ scene.remove(p.mesh); particles.splice(i,1); }
     }
   }
@@ -4196,7 +4281,7 @@
       if(DEBUG_HITBOX && debugStripEl){
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
-        debugStripEl.textContent='BUILD: fix-hitbox-2\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-');
+        debugStripEl.textContent='BUILD: fix-smooth-3\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-');
       }
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
@@ -4303,6 +4388,7 @@
     window._crosshairDiff={dx:dx,dy:dy};
   }
   window.addEventListener('resize',handleResize);
+  if(window.visualViewport){ window.visualViewport.addEventListener('resize',handleResize); window.visualViewport.addEventListener('scroll',handleResize); }
   window.addEventListener('orientationchange',function(){ setTimeout(handleResize,120); });
   updateCrosshairDebug();
   refreshBests();
