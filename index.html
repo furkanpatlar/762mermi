@@ -262,6 +262,7 @@
     <div class="row hidden" id="endMissionRow"><span>Görev</span><span id="endMission">-</span></div>
     <div class="row" id="endAmmoRow"><span>Kalan Mermi</span><span id="endAmmo">0</span></div>
   </div>
+  <div class="hidden" id="endDebugLine" style="font:10px/1.3 monospace;color:#9bb;opacity:0.85;margin:6px 0 2px;white-space:pre"></div>
   <div class="record hidden" id="newRecord">YENİ REKOR!</div>
   <div class="endBtns">
     <button class="menuBtn primary" id="btnNext">YÜKSELTME SEÇ</button>
@@ -635,6 +636,7 @@
   let comboCount=0, pierceReady=false, aimAlignCount=0, muzzleGlow=null;
   let chapterPairs=[];
   let chapter=1, chapterEnding=false, pendingLose=null, zombieTotal=0, currentStars=0;
+  let lastCivDeathReason='';
   let bestChapter=0, bestScore=0, achievements=[];
   let goldKilledCount=0;
   let escortCiv2=null, escortEvacuated2=false, escortEvacuatedCount=0;
@@ -697,6 +699,7 @@
   const missionBadgeEl=document.getElementById('missionBadge');
   const endAmmoEl=document.getElementById('endAmmo');
   const endAmmoRowEl=document.getElementById('endAmmoRow');
+  const endDebugLineEl=document.getElementById('endDebugLine');
   const upgradeScreenEl=document.getElementById('upgradeScreen');
   const upgradeGridEl=document.getElementById('upgradeGrid');
   const upgradeBadgesEl=document.getElementById('upgradeBadges');
@@ -2327,6 +2330,7 @@
     shotCounter=0; shieldsLeft=upgLvl('shield'); winBannerSuffix='';
     currentMission=plan.mission||null; missionDone=false; barrelKillsChapter=0; pierceX2Done=false;     goldKilledChapter=false; goldKilledCount=0;
     chapterEnding=false; pendingLose=null; currentStars=0;
+    lastCivDeathReason='';
     gameTime=0;
     const magBonus=upgLvl('mag')*2;
     bulletsLeft=plan.ammo+magBonus;
@@ -2488,6 +2492,7 @@
       } else if(endMissionRowEl){ endMissionRowEl.classList.add('hidden'); }
       endTitleEl.textContent='BÖLÜM '+chapter+' TEMİZLENDİ'+(winBannerSuffix?(' — '+winBannerSuffix):'!');
       endTitleEl.className='win';
+      if(endDebugLineEl) endDebugLineEl.classList.add('hidden');
       starsEl.textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
       starsEl.classList.remove('hidden');
       endAmmoRowEl.classList.remove('hidden');
@@ -2507,6 +2512,7 @@
       currentStars=0;
       endTitleEl.textContent=reason||'Oyun Bitti';
       endTitleEl.className='lose';
+      if(endDebugLineEl){ endDebugLineEl.textContent='debug: '+(lastCivDeathReason||'unknown')+' | '+(window._lastSplash||'splash: none | civSkip: 0'); endDebugLineEl.classList.remove('hidden'); }
       starsEl.classList.add('hidden');
       endAmmoRowEl.classList.add('hidden');
       btnNextEl.classList.add('hidden');
@@ -3355,6 +3361,7 @@
     // SIVIL VURULDU: Bullet-Cam yok, kirmizi ekran flasi + aninda kayip.
     if(isCiv){
       u.hit=true;
+      lastCivDeathReason='bullet_hit';
       console.log('SHOT result: CIVILIAN, '+tName+', hitY='+hit.point.y.toFixed(2));
       burst(center, 0xff3333, 12);
       sfxHit();
@@ -3829,15 +3836,21 @@
       if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
       const d2=Math.hypot(t2.position.x-center.x, t2.position.z-center.z);
       if(d2>3.2) continue;
+      // Etkilenen zombiye sivil yakalama kilidi: itme/hasar sonrasi haksiz kayip onlenir.
+      u2.splashAffected=true;
+      u2.civGrabLock=Math.max(u2.civGrabLock||0, 0.6);
       if(u2.boss){
         u2.hp=Math.max(1,(u2.hp||5)-1); updateBossBar();
+        u2.stunT=Math.max(u2.stunT||0, 0.6);
       } else {
-        // Tuplu zombi korumasi: kendi tehlikeli gaz tupu patlamasini tetikleme.
+        // Tuplu zombi korumasi: kendi tehlikeli gaz tupu patlamasini tetikleme (guvenli etkisizlestirme).
         u2.tube=false; u2.explodes=false;
         u2.hit=true; u2.dead=true; u2.deathT=0;
+        u2.stunT=0;
         spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
         score+=Math.round((u2.value||180)*0.75);
         checkLastSecondBonus(t2.position.clone());
+        burst(t2.position.clone().add(new THREE.Vector3(0,1,0)), 0xffd700, 10);
       }
     }
     try { window._lastSplash='splash: upgrade | civSkip: '+_civSkip; } catch(e){}
@@ -3895,6 +3908,7 @@
       if(Math.hypot(cp.x-center.x, cp.z-center.z)<=RADIUS){
         if(ignoreCivilians){ _civSkipB++; continue; }
         u.hit=true;
+        lastCivDeathReason = (barrel && barrel.userData && barrel.userData.tube) ? 'tube' : 'barrel';
         console.log('Sivil patlamada kaldi:', u.name);
         loseChapter('Sivili vurdun!');
       }
@@ -4088,7 +4102,8 @@
     // Bullet-Cam sirasinda sivil yakalama tetiklenemez (koruyucu donma).
     if(!camFrozen){
       for(let i=0;i<civs.length;i++){
-        if(minDist[i]<=1.4 && !chapterEnding){
+        const _grabLocked = !!(nearestZ[i] && (nearestZ[i].userData||{}).civGrabLock>0);
+        if(minDist[i]<=1.4 && !_grabLocked && !chapterEnding){
           if(shieldsLeft>0 && nearestZ[i]){
             shieldsLeft--;
             const nz=nearestZ[i], cv=civs[i];
@@ -4101,6 +4116,8 @@
             sfxShieldBounce();
             console.log('SHIELD SAVED:', cv.userData.name, 'shieldsLeft='+shieldsLeft);
           } else {
+            const _nz=nearestZ[i];
+            lastCivDeathReason = (_nz && _nz.userData && _nz.userData.splashAffected) ? 'zombie_after_splash' : 'zombie_grab';
             console.log('Sivil yakalandi:', civs[i].userData.name, 'mesafe='+minDist[i].toFixed(2));
             loseChapter('Sivil yakalandı!');
           }
@@ -4121,6 +4138,7 @@
         d.flashT-=dt;
         if(d.flashT<=0) restoreZombieFlash(d);
       }
+      if(d.civGrabLock>0) d.civGrabLock=Math.max(0,d.civGrabLock-dt);
       if(d.dead){
         d.deathT+=dt;
         if(d.deathT>0.1) tg.visible=false;
@@ -4556,7 +4574,8 @@
       if(DEBUG_HITBOX && debugStripEl){
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
-        debugStripEl.textContent='BUILD: campaign-10-v5\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0');
+
+        debugStripEl.textContent='BUILD: fix-civ-death-6\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
       }
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
