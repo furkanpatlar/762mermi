@@ -880,10 +880,10 @@
   // Boyun siniri: hitPoint.y < neckY + HEAD_NECK_MARGIN ise HEAD degil BODY sayilir.
   const HEAD_REF_H=2.3, HEAD_NECK_MARGIN=0.05;
   const HEAD_INFO={
-    zombieBasic:{shift:0.214, ox:-0.023, oz:0.029, r:0.325, min:0.30, max:0.46, neckMaxFrac:0.75},
-    zombieChubby:{shift:0.04, ox:-0.010, oz:-0.098, r:0.42, min:0.39, max:0.52, neckMaxFrac:0.68},
-    zombieArm:{shift:0.327, ox:-0.018, oz:-0.058, r:0.325, min:0.30, max:0.46, neckMaxFrac:0.75},
-    zombieRibcage:{shift:0.0, ox:0.0, oz:0.0, r:0.30, min:0.28, max:0.42, fallbackFrac:0.86, neckMaxFrac:0.70},
+    zombieBasic:{shift:0.207, ox:0.000, oz:0.039, r:0.58, min:0.52, max:0.62, neckMaxFrac:0.75},
+    zombieChubby:{shift:0.053, ox:0.052, oz:-0.090, r:0.415, min:0.38, max:0.46, neckMaxFrac:0.82},
+    zombieArm:{shift:0.334, ox:-0.069, oz:-0.071, r:0.419, min:0.38, max:0.46, neckMaxFrac:0.68},
+    zombieRibcage:{shift:0.0, ox:0.0, oz:-0.163, r:0.376, min:0.33, max:0.42, fallbackFrac:0.905, neckMaxFrac:0.70},
     lis:{shift:0.386, ox:0.0, oz:0.048, r:0.325, min:0.30, max:0.35},
     matt:{shift:0.357, ox:0.011, oz:-0.014, r:0.325, min:0.30, max:0.35},
     sam:{shift:0.313, ox:0.0, oz:0.0, r:0.325, min:0.30, max:0.35},
@@ -3009,9 +3009,9 @@
           if(hs){
             const headRes=segmentSphereHit(b.prevPos,b.pos,hs.center,hs.radius);
             if(headRes){
-              const nt=neckTopY(t);
-              const headOk = (nt===null) || (headRes.point.y >= nt-1e-6);
-              if(headOk && (!pick || headRes.t<pick.t)) pick={t:headRes.t,point:headRes.point,part:'HEAD',box:box};
+              // Kafa kuresi zaten kafayi tam sariyor; alt sinir (boyun) kontrolu kaldirildi ki
+              // dev kafali modelde agiz/cene vuruslari da HEAD sayilsin (boyun siniri kureyi kisaltmiyor).
+              if((!pick || headRes.t<pick.t)) pick={t:headRes.t,point:headRes.point,part:'HEAD',box:box};
             }
           }
         }
