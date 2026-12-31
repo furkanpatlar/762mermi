@@ -98,6 +98,7 @@
   /* Delici 7.62: sarj rozeti, hizalama ipucu, altin crosshair */
   #pierceBadge { position:absolute; top:calc(68px + var(--sat)); left:50%; transform:translateX(-50%); padding:3px 12px; background:rgba(15,15,18,0.62); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:11px; font-weight:800; letter-spacing:1.4px; color:rgba(255,255,255,0.72); white-space:nowrap; pointer-events:none; backdrop-filter:blur(2px); }
   #missionBadge { position:absolute; top:calc(92px + var(--sat)); left:50%; transform:translateX(-50%); padding:2px 10px; background:rgba(12,16,22,0.55); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:rgba(235,235,240,0.82); white-space:nowrap; pointer-events:none; }
+  #mutatorBadge { position:absolute; top:calc(100px + var(--sat)); right:calc(10px + var(--sar)); padding:2px 8px; background:rgba(30,20,10,0.62); border:1px solid rgba(212,175,55,0.45); border-radius:999px; font-size:9px; font-weight:800; letter-spacing:0.6px; color:#ffe6a0; white-space:nowrap; pointer-events:none; }
   #missionBadge.done { color:#7cff8a; border-color:rgba(124,255,138,0.55); background:rgba(10,36,18,0.72); }
   #upgradeBadges { position:absolute; top:calc(114px + var(--sat)); left:50%; transform:translateX(-50%); display:flex; gap:5px; pointer-events:none; flex-wrap:nowrap; }
   .upgPill { background:rgba(16,18,26,0.72); border:1px solid rgba(212,175,55,0.55); border-radius:999px; padding:1px 7px; font-size:10px; font-weight:800; color:#ffe6a0; white-space:nowrap; }
@@ -227,6 +228,7 @@
   </div>
   <div id="pierceBadge"><span class="pbLabel">KOMBO</span> <span class="pbDots">○○</span></div>
   <div id="missionBadge" class="hidden"></div>
+  <div id="mutatorBadge" class="hidden"></div>
   <div id="upgradeBadges" class="hidden"></div>
   <div id="escortBar" class="hidden"><div class="barLabel" id="escortBarLabel">TAHLIYE ILERLEMESI</div><div class="barTrack"><div class="barFill" id="escortFill"></div></div></div>
   <div id="bossBar" class="hidden"><div class="barLabel" id="bossBarLabel">DEV CHUBBY · 5/5</div><div class="barTrack"><div class="barFill" id="bossFill"></div></div></div>
@@ -417,6 +419,47 @@
   ];
   let upgrades={};
   function upgLvl(id){ return upgrades[id]||0; }
+  // --- Taktik Ikmal (sonsuz odul kartlari) ---
+  const SUPPLY_DEFS=[
+    { id:'supply_ammo',   icon:'📦', nameKey:'supply.ammo.name',   descKey:'supply.ammo.desc' },
+    { id:'supply_shield', icon:'🛡', nameKey:'supply.shield.name', descKey:'supply.shield.desc' },
+    { id:'supply_score',  icon:'⭐', nameKey:'supply.score.name',  descKey:'supply.score.desc' },
+    { id:'supply_gold',   icon:'🪙', nameKey:'supply.gold.name',   descKey:'supply.gold.desc' }
+  ];
+  const SUPPLY_CAPS={ ammo:3, shield:3, score:2.5, gold:3 };
+  const SUPPLY_LIMITS=SUPPLY_CAPS;
+  let supply={ ammo:0, shield:0, score:1.0, gold:0 };
+  function loadSupply(){
+    try {
+      const raw=storeGet('762mermi_supply');
+      const o=raw?JSON.parse(raw):{};
+      if(o && typeof o==='object'){
+        supply.ammo=Math.max(0, Math.min(SUPPLY_CAPS.ammo, parseInt(o.ammo||0,10)||0));
+        supply.shield=Math.max(0, Math.min(SUPPLY_CAPS.shield, parseInt(o.shield||0,10)||0));
+        supply.score=Math.max(1.0, Math.min(SUPPLY_CAPS.score, parseFloat(o.score||1.0)||1.0));
+        supply.gold=Math.max(0, Math.min(SUPPLY_CAPS.gold, parseInt(o.gold||0,10)||0));
+      }
+    } catch(e){ supply={ammo:0,shield:0,score:1.0,gold:0}; }
+  }
+  function saveSupply(){ try{ storeSet('762mermi_supply', JSON.stringify(supply)); }catch(e){} }
+  function resetSupply(){ supply={ammo:0,shield:0,score:1.0,gold:0}; saveSupply(); }
+  function clampSupply(id, val){
+    if(id==='supply_ammo' || id==='ammo') return Math.max(0, Math.min(SUPPLY_CAPS.ammo, val|0));
+    if(id==='supply_shield' || id==='shield') return Math.max(0, Math.min(SUPPLY_CAPS.shield, val|0));
+    if(id==='supply_score' || id==='score') return Math.max(1.0, Math.min(SUPPLY_CAPS.score, +val||1.0));
+    if(id==='supply_gold' || id==='gold') return Math.max(0, Math.min(SUPPLY_CAPS.gold, val|0));
+    return val;
+  }
+  function supplyClamp(id,val){ return clampSupply(id,val); }
+  function getSupplyCap(id){
+    if(id==='supply_ammo'||id==='ammo') return SUPPLY_CAPS.ammo;
+    if(id==='supply_shield'||id==='shield') return SUPPLY_CAPS.shield;
+    if(id==='supply_score'||id==='score') return SUPPLY_CAPS.score;
+    if(id==='supply_gold'||id==='gold') return SUPPLY_CAPS.gold;
+    return null;
+  }
+  loadSupply();
+  // apply supply ammo to bulletsLeft at chapter start handled in startChapter patch later
   function loadUpgrades(){
     try{
       const raw=storeGet('762mermi_upgrades');
@@ -464,7 +507,13 @@
     const upgradable=UPGRADE_DEFS.filter(d=>upgLvl(d.id)===1);
     function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
     const pool=shuffle(unowned.slice()).concat(shuffle(upgradable.slice()));
-    return pool.slice(0,3);
+    // B11+ sonsuz ikmal kartlari havuza eklensin (tekrarlanabilir).
+    let supplyPool=[];
+    if(chapter>=11 || pool.length===0){
+      supplyPool=shuffle(SUPPLY_DEFS.slice());
+    }
+    const all=pool.concat(supplyPool);
+    return all.slice(0,3);
   }
   function openUpgradeScreen(target){
     if(upgradeScreenEl){ const _h=upgradeScreenEl.querySelector('h2'); if(_h) _h.textContent=t('upgrade.title'); const _p=upgradeScreenEl.querySelector('.upgSub'); if(_p) _p.textContent=t('upgrade.sub'); }
@@ -473,19 +522,35 @@
     if(!choices.length || !upgradeScreenEl || !upgradeGridEl){ const _t=upgradeTargetChapter; upgradeTargetChapter=null; startChapter(_t!==null?_t:(chapter+1)); return; }
     upgradeGridEl.innerHTML='';
     choices.forEach(def=>{
-      const nextLv=upgLvl(def.id)+1;
+      const isSupply=(def.id && String(def.id).indexOf('supply_')===0);
       const btn=document.createElement('button');
       btn.className='upgCard';
       btn.type='button';
-      btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+t(def.nameKey)+'</div><div class="ucLvl">'+t('upgrade.level',{n:nextLv})+(nextLv===2?(' · '+t('upgrade.upgrade')):(' · '+t('upgrade.new')))+'</div><div class="ucDesc">'+t(nextLv>=2?def.desc2Key:def.desc1Key)+'</div></div>';
-      btn.addEventListener('click',()=>{
-        ensureAudio(); sfxUpgrade();
-        upgrades[def.id]=Math.min(2, nextLv);
-        saveUpgrades();
-        upgradeScreenEl.classList.add('hidden');
-        console.log('UPGRADE PICKED:', def.id, 'lv='+upgrades[def.id]);
-        const _t=upgradeTargetChapter; upgradeTargetChapter=null; startChapter(_t!==null?_t:(chapter+1));
-      });
+      if(isSupply){
+        btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+t(def.nameKey)+'</div><div class="ucLvl">'+t('upgrade.supply')+'</div><div class="ucDesc">'+t(def.descKey)+'</div></div>';
+        btn.addEventListener('click',()=>{
+          ensureAudio(); sfxUpgrade();
+          if(def.id==='supply_ammo') supply.ammo=clampSupply('supply_ammo',(supply.ammo||0)+1);
+          else if(def.id==='supply_shield') supply.shield=clampSupply('supply_shield',(supply.shield||0)+1);
+          else if(def.id==='supply_score') supply.score=clampSupply('supply_score', (supply.score||1.0)*1.15);
+          else if(def.id==='supply_gold') supply.gold=clampSupply('supply_gold',(supply.gold||0)+1);
+          saveSupply();
+          upgradeScreenEl.classList.add('hidden');
+          console.log('SUPPLY PICKED:', def.id, JSON.stringify(supply));
+          const _t=upgradeTargetChapter; upgradeTargetChapter=null; startChapter(_t!==null?_t:(chapter+1));
+        });
+      } else {
+        const nextLv=upgLvl(def.id)+1;
+        btn.innerHTML='<div class="ucIcon">'+def.icon+'</div><div class="ucBody"><div class="ucTitle">'+t(def.nameKey)+'</div><div class="ucLvl">'+t('upgrade.level',{n:nextLv})+(nextLv===2?(' · '+t('upgrade.upgrade')):(' · '+t('upgrade.new')))+'</div><div class="ucDesc">'+t(nextLv>=2?def.desc2Key:def.desc1Key)+'</div></div>';
+        btn.addEventListener('click',()=>{
+          ensureAudio(); sfxUpgrade();
+          upgrades[def.id]=Math.min(2, nextLv);
+          saveUpgrades();
+          upgradeScreenEl.classList.add('hidden');
+          console.log('UPGRADE PICKED:', def.id, 'lv='+upgrades[def.id]);
+          const _t=upgradeTargetChapter; upgradeTargetChapter=null; startChapter(_t!==null?_t:(chapter+1));
+        });
+      }
       upgradeGridEl.appendChild(btn);
     });
     endEl.classList.add('hidden');
@@ -815,7 +880,7 @@
       'popup.headshot':'HEADSHOT!', 'popup.lastSecond':'SON ANDA!', 'popup.shield':'KALKAN!', 'popup.pierce':'DELİCİ',
       'popup.missionDone':'GÖREV TAMAM! +300', 'popup.pierceX':'DELİCİ x{n}! +1 MERMİ', 'popup.points':'+{n}',
       'upgrade.title':'YÜKSELTME SEÇ', 'upgrade.sub':'Bir güçlendirme kartı seç ve sonraki bölüme geç.',
-      'upgrade.new':'YENİ', 'upgrade.upgrade':'YÜKSELTME', 'upgrade.level':'Sv.{n}',
+      'upgrade.new':'YENİ', 'upgrade.upgrade':'YÜKSELTME', 'upgrade.level':'Sv.{n}', 'upgrade.supply':'TAKTİK İKMAL',
       'end.winTitle':'BÖLÜM {n} TEMİZLENDİ!', 'end.loseTitle':'Oyun Bitti', 'end.chapter':'Bölüm', 'end.score':'Puan',
       'end.headshot':'Headshot', 'end.mission':'Görev', 'end.ammoLeft':'Kalan Mermi', 'end.newRecord':'YENİ REKOR!',
       'end.next':'YÜKSELTME SEÇ', 'end.infinite':'SONSUZ MOD (B11+)', 'end.retry':'TEKRAR DENE',
@@ -842,7 +907,19 @@
       'upg.scopeSlow.name':'Ağır Dürbün', 'upg.scopeSlow.desc1':'Nişan alırken zombiler %40 yavaşlar', 'upg.scopeSlow.desc2':'Nişan alırken zombiler %55 yavaşlar',
       'upg.shield.name':'Sivil Kalkanı', 'upg.shield.desc1':'Bölümde 1 kez zombi yakalamasını savurur', 'upg.shield.desc2':'Bölümde 2 kez zombi yakalamasını savurur',
       'upg.mag.name':'Geniş Şarjör', 'upg.mag.desc1':'Her bölüme +2 ekstra mermiyle başla', 'upg.mag.desc2':'Her bölüme +4 ekstra mermiyle başla',
-      'upg.gold.name':'Altın Avcısı', 'upg.gold.desc1':'Headshot/Delici +%50 puan, rüzgar -%35', 'upg.gold.desc2':'Headshot/Delici +%100 puan, rüzgar -%60'
+      'upg.gold.name':'Altın Avcısı', 'upg.gold.desc1':'Headshot/Delici +%50 puan, rüzgar -%35', 'upg.gold.desc2':'Headshot/Delici +%100 puan, rüzgar -%60',
+      'mutator.windy.name':'Rüzgarlı', 'mutator.windy.desc':'Daha sert ve değişken rüzgar',
+      'mutator.blackout.name':'Karartma', 'mutator.blackout.desc':'Şimşekli gece, hafif elektrik kesintisi',
+      'mutator.swift.name':'Hızlı Sürü', 'mutator.swift.desc':'Daha seri yaklaşan zombiler',
+      'mutator.armored.name':'Zırhlı', 'mutator.armored.desc':'Ekstra HP li hedef ve boss',
+      'mutator.gold_surge.name':'Altın Dalga', 'mutator.gold_surge.desc':'Ekstra altın zombi',
+      'mutator.hazard_row.name':'Tehlike Hattı', 'mutator.hazard_row.desc':'Fazladan tüplü zombi ve varil',
+      'supply.ammo.name':'Yedek Şarjör', 'supply.ammo.desc':'+2 başlangıç mermisi (max +6)',
+      'supply.shield.name':'Kalkan İkmali', 'supply.shield.desc':'Sivil kalkan hakkını yeniler (+1)',
+      'supply.score.name':'Skor Çarpanı', 'supply.score.desc':'+%15 puan çarpanı (max x2.5)',
+      'supply.gold.name':'Altın Avı', 'supply.gold.desc':'+1 ekstra altın zombi şansı',
+      'ach.b15Survivor':'B15 Hayatta Kalan', 'ach.b25Hunter':'B25 Avcısı', 'ach.b50Legend':'B50 Efsanesi',
+      'share.endless':'762mermi SONSUZ MOD! Bölüm {x}, Skor: {y}, En iyi rekor: {bestSc} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/'
     },
     en: {
       'menu.title':'762mermi', 'menu.subtitle':'Protect the civilian · Hold breath, send 7.62.',
@@ -857,7 +934,7 @@
       'popup.headshot':'HEADSHOT!', 'popup.lastSecond':'LAST SECOND!', 'popup.shield':'SHIELD!', 'popup.pierce':'PIERCE',
       'popup.missionDone':'GOAL COMPLETE! +300', 'popup.pierceX':'PIERCE x{n}! +1 AMMO', 'popup.points':'+{n}',
       'upgrade.title':'CHOOSE UPGRADE', 'upgrade.sub':'Pick a power card and move to the next chapter.',
-      'upgrade.new':'NEW', 'upgrade.upgrade':'UPGRADE', 'upgrade.level':'Lv.{n}',
+      'upgrade.new':'NEW', 'upgrade.upgrade':'UPGRADE', 'upgrade.level':'Lv.{n}', 'upgrade.supply':'TACTICAL RESUPPLY',
       'end.winTitle':'CHAPTER {n} CLEARED!', 'end.loseTitle':'Game Over', 'end.chapter':'Chapter', 'end.score':'Score',
       'end.headshot':'Headshot', 'end.mission':'Goal', 'end.ammoLeft':'Ammo Left', 'end.newRecord':'NEW RECORD!',
       'end.next':'CHOOSE UPGRADE', 'end.infinite':'ENDLESS MODE (B11+)', 'end.retry':'RETRY',
@@ -884,7 +961,19 @@
       'upg.scopeSlow.name':'Heavy Scope', 'upg.scopeSlow.desc1':'Zombies slow 40% while aiming', 'upg.scopeSlow.desc2':'Zombies slow 55% while aiming',
       'upg.shield.name':'Civilian Shield', 'upg.shield.desc1':'Deflect 1 zombie grab per chapter', 'upg.shield.desc2':'Deflect 2 zombie grabs per chapter',
       'upg.mag.name':'Wide Magazine', 'upg.mag.desc1':'+2 extra ammo per chapter', 'upg.mag.desc2':'+4 extra ammo per chapter',
-      'upg.gold.name':'Gold Hunter', 'upg.gold.desc1':'Headshot/Pierce +50% score, wind -35%', 'upg.gold.desc2':'Headshot/Pierce +100% score, wind -60%'
+      'upg.gold.name':'Gold Hunter', 'upg.gold.desc1':'Headshot/Pierce +50% score, wind -35%', 'upg.gold.desc2':'Headshot/Pierce +100% score, wind -60%',
+      'mutator.windy.name':'Windy', 'mutator.windy.desc':'Stronger and variable wind',
+      'mutator.blackout.name':'Blackout', 'mutator.blackout.desc':'Stormy night, light power loss',
+      'mutator.swift.name':'Swift Swarm', 'mutator.swift.desc':'Faster approaching zombies',
+      'mutator.armored.name':'Armored', 'mutator.armored.desc':'Extra HP targets and boss',
+      'mutator.gold_surge.name':'Gold Surge', 'mutator.gold_surge.desc':'Extra gold zombie',
+      'mutator.hazard_row.name':'Hazard Row', 'mutator.hazard_row.desc':'Extra tube zombies and barrels',
+      'supply.ammo.name':'Spare Magazine', 'supply.ammo.desc':'+2 starting ammo (max +6)',
+      'supply.shield.name':'Shield Resupply', 'supply.shield.desc':'Renew civilian shield (+1)',
+      'supply.score.name':'Score Multiplier', 'supply.score.desc':'+15% score multiplier (max x2.5)',
+      'supply.gold.name':'Gold Hunt', 'supply.gold.desc':'+1 extra gold zombie chance',
+      'ach.b15Survivor':'B15 Survivor', 'ach.b25Hunter':'B25 Hunter', 'ach.b50Legend':'B50 Legend',
+      'share.endless':'762mermi ENDLESS MODE! Chapter {x}, Score: {y}, Best record: {bestSc} — Can you beat it? https://furkanpatlar.github.io/762mermi/'
     }
   };
   let currentLang = 'tr';
@@ -926,6 +1015,7 @@
   }
   function buildShareText(chapter, score, bestChapter, bestScore){
     const x = chapter; const y = score; const bestSc = bestScore;
+    if(x >= 11 || bestChapter >= 11) return t('share.endless', {x:x, y:y, bestSc:bestSc});
     if(bestChapter >= 10 || x >= 10) return t('share.seasonComplete', {x:x, y:y, bestSc:bestSc});
     return t('share.reach', {x:x, y:y, bestSc:bestSc});
   }
@@ -952,7 +1042,10 @@
     {id:'ilk_boss', icon:'🏆', key:'ach.firstBoss'},
     {id:'delici_usta', icon:'⚡', key:'ach.pierceMaster'},
     {id:'son_anda', icon:'⏱', key:'ach.lastSecond'},
-    {id:'sezon1_final', icon:'👑', key:'ach.seasonFinal'}
+    {id:'sezon1_final', icon:'👑', key:'ach.seasonFinal'},
+    {id:'b15_survivor', icon:'🛡', key:'ach.b15Survivor'},
+    {id:'b25_hunter', icon:'🎯', key:'ach.b25Hunter'},
+    {id:'b50_legend', icon:'🏆', key:'ach.b50Legend'}
   ];
   function loadProgress(){
     try { bestChapter=parseInt(storeGet('762mermi_best_chapter')||'0',10)||0; } catch(e){ bestChapter=0; }
@@ -989,12 +1082,23 @@
       box.innerHTML='';
       const wrap=document.createElement('div');
       wrap.style.display='flex'; wrap.style.flexWrap='wrap'; wrap.style.justifyContent='center'; wrap.style.gap='6px'; wrap.style.margin='8px 0';
-      for(const n of [1,3,5,8,10]){
+      const nums=[1,3,5,8,10];
+      if(bestChapter>=11){
+        nums.push(11);
+        const ms=Math.max(11, Math.floor(bestChapter/5)*5);
+        if(ms>11 && nums.indexOf(ms)<0) nums.push(ms);
+        if(bestChapter>ms && nums.indexOf(bestChapter)<0) nums.push(bestChapter);
+      }
+      for(const n of nums){
         const btn=document.createElement('button');
         btn.type='button';
         btn.style.minHeight='40px'; btn.style.padding='8px 12px'; btn.style.margin='2px'; btn.style.border='1px solid var(--line)'; btn.style.background='var(--panel)'; btn.style.color='var(--fg)'; btn.style.cursor='pointer';
         const unlocked=isCheckpointUnlocked(n);
-        btn.textContent=unlocked?t('checkpoint.unlocked',{n:n}):t('checkpoint.locked',{n:n});
+        if(n>=11){
+          btn.textContent = unlocked ? ('∞ B'+n) : ('🔒 ∞ B'+n);
+        } else {
+          btn.textContent=unlocked?t('checkpoint.unlocked',{n:n}):t('checkpoint.locked',{n:n});
+        }
         btn.disabled=!unlocked;
         if(!unlocked){ btn.style.opacity='0.42'; }
         btn.addEventListener('click', function(){ if(!unlocked) return; sfxClick(); startCheckpoint(n); });
@@ -2122,44 +2226,114 @@
         mission:{type:'headshots',target:2,label:'mission.headshots2'}
       };
     }
-    // B11+ sonsuz
+    // B11+ sonsuz (deterministik mutator + mod kombinasyonu)
     const extra=n-10;
     const isBoss=(n%5===0);
     const isDualBoss=(n%10===0);
-    let mode='escort';
-    if(isDualBoss) mode='boss';
-    else if(isBoss) mode='boss';
-    else { const ms=['escort','crossroad','gold_rush','explosive']; mode=ms[(n-11)%ms.length]; }
-    const theme = (mode==='crossroad'||mode==='boss')?'night':(mode==='explosive'?'fog':'sunset');
+    // Mod secimi: arka arkaya ayni mod tekrarlanmasin.
+    const nonBossModes=['classic','escort','crossroad','gold_rush','explosive'];
+    let prevMode='boss';
+    if(n>11){ try { prevMode=chapterPlan(n-1).mode||'boss'; } catch(e){ prevMode='boss'; } }
+    else { prevMode='boss'; } // B10 boss
+    let mode;
+    if(isDualBoss || isBoss) mode='boss';
+    else {
+      const idx=((n-11)*3+7) % nonBossModes.length;
+      mode=nonBossModes[idx];
+      if(mode===prevMode){ mode=nonBossModes[(idx+1)%nonBossModes.length]; }
+    }
+    if(mode===prevMode && mode!=='boss'){ mode=nonBossModes[(nonBossModes.indexOf(mode)+1)%nonBossModes.length]; }
+    // Deterministik mutator secimi (6 mutator).
+    const MUTATOR_LIST=['windy','blackout','swift','armored','gold_surge','hazard_row'];
+    // Uyumluluk: windy her seyle; blackout swift ile; armored gold_surge ile; hazard_row windy ile.
+    const COMPAT={
+      windy:['blackout','armored','gold_surge','hazard_row','swift'],
+      blackout:['windy','swift','gold_surge'],
+      swift:['windy','blackout','gold_surge'],
+      armored:['windy','gold_surge','hazard_row'],
+      gold_surge:['windy','blackout','swift','armored'],
+      hazard_row:['windy','armored']
+    };
+    function pickMutators(chapter){
+      const seed=chapter*9301+49297;
+      const r1=(seed % 2147483647)/2147483647;
+      // B11-B19: 1 mutator; B20+: 1-2 uyumlu.
+      const countMut = (chapter>=20) ? (1 + ((seed>>4)%2)) : 1;
+      const firstIdx = seed % MUTATOR_LIST.length;
+      const first = MUTATOR_LIST[firstIdx];
+      const out=[first];
+      if(countMut>=2){
+        const cands = (COMPAT[first]||[]).slice();
+        if(cands.length){
+          const second = cands[(seed>>8)%cands.length];
+          if(second && second!==first && out.indexOf(second)<0) out.push(second);
+        }
+      }
+      return out;
+    }
+    const mutators = pickMutators(n);
+    const has=m=>mutators.indexOf(m)>=0;
+    const theme = has('blackout')?'night':((mode==='crossroad'||mode==='boss')?'night':(mode==='explosive'?'fog':'sunset'));
     const roof = mode==='gold_rush'?'high':(mode==='crossroad'?'right':(mode==='boss'?'high':'left'));
     const layout = mode==='crossroad'?'crossroad':(mode==='explosive'?'explosive':(mode==='boss'?'open':'standard'));
-    const count=Math.min(14, 6+Math.floor(extra*0.6));
+    // Zombie count & types.
+    const count=Math.min(16, 6+Math.floor(extra*0.5));
     const types=['zombieBasic','zombieArm','zombieRibcage','zombieChubby'];
     const zs=[];
     for(let i=0;i<count;i++){
       const t=types[i%types.length];
-      zs.push({type:t, fast:(t!=='zombieChubby') && (i%3===1), gold:false});
+      const fastBase = (t!=='zombieChubby') && (i%3===1);
+      const fast = has('swift') ? (t!=='zombieChubby') : fastBase;
+      const hp = has('armored') && (i%4===0) ? 2 : 1;
+      zs.push({type:t, fast:fast, gold:false, hp:hp});
     }
-    const crossingGold = (!isBoss && mode!=='escort' && (n%3===0));
-    const goldCount = crossingGold?2:0;
-    const barrels = mode==='explosive'?3:(mode==='escort'?0:1);
-    const tubes = mode==='explosive'?3:(n>=12?1:0);
-    const clusters = mode==='explosive'?[[-4.8,-24.5],[0.2,-31.0],[5.0,-37.5]]:undefined;
-    const bossHp = 5+Math.floor(extra/5);
-    const ammo = Math.max(8, Math.min(18, 9+Math.floor(extra*0.35)+(isBoss?4:0)));
-    const wind = Math.min(4.5, 2.0+extra*0.18);
+    const crossingGold = (!isBoss && mode!=='escort' && (n%3===0)) || has('gold_surge');
+    const goldCount = crossingGold ? (has('gold_surge')?3:2) : 0;
+    // hazard_row: extra barrel/tube clusters with safe distance.
+    const barrels = mode==='explosive'?3:(mode==='escort'?0:(has('hazard_row')?2:1));
+    const tubes = mode==='explosive'?3:(has('hazard_row')?2:(n>=12?1:0));
+    // clusters safe distance > blastRadius(3.2)+3.5 = 6.7 -> use 7.2
+    let clusters;
+    if(mode==='explosive' || has('hazard_row')){
+      clusters=[[-5.0,-25.0],[0.0,-31.5],[5.0,-38.0]];
+      // ensure pairwise > 7.2
+      function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+      // nudge if needed (deterministic)
+      let ok=false, iter=0;
+      while(!ok && iter<5){
+        ok=true;
+        for(let i=0;i<clusters.length;i++) for(let j=i+1;j<clusters.length;j++){
+          if(dist(clusters[i],clusters[j]) <= 7.2){ ok=false; }
+        }
+        if(!ok){ clusters[1][0]+=0.5; clusters[2][1]-=0.5; iter++; }
+      }
+    }
+    const bossHpBase = 5+Math.floor(extra/5);
+    const bossHp = has('armored') ? bossHpBase+2 : bossHpBase;
+    const bossHpCapped = Math.min(24, bossHp);
+    // Ammo fairness: lower bound based on total enemy HP.
+    let totalHp=0;
+    for(const z of zs) totalHp += (z.hp||1);
+    if(isBoss) totalHp += bossHpCapped;
+    if(isDualBoss) totalHp += Math.max(3, bossHpCapped-2);
+    const ammoLower = Math.max(6, Math.ceil(totalHp*0.45) + (has('swift')?2:0));
+    const ammoBase = 9+Math.floor(extra*0.35)+(isBoss?4:0)+(has('gold_surge')?1:0);
+    const ammo = Math.max(ammoLower, Math.min(24, ammoBase));
+    const windBase = 2.0+extra*0.18;
+    const wind = Math.min(4.5, has('windy')? (windBase*1.35) : windBase);
     const civ = mode==='escort'?['sam','lis']:(mode==='explosive'?['lis','sam']:['sam','shaun']);
     const mission = mode==='escort'?{type:'headshots',target:2,label:'mission.headshots2'}:
       mode==='crossroad'?{type:'pierce2',target:1,label:'mission.pierce2'}:
       mode==='gold_rush'?{type:'gold',target:2,label:'mission.gold2'}:
       mode==='explosive'?{type:'barrel3',target:3,label:'mission.barrel3'}:
-      {type:'headshots',target:2,label:'mission.headshots2'};
+      (mode==='classic'?{type:'headshots',target:2,label:'mission.headshots2'}:{type:'headshots',target:2,label:'mission.headshots2'});
     return {
       mode:mode, title:'chapter.endless', theme:theme, roof:roof, layout:layout,
       civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:wind, ammo:ammo,
       pairMode:mode==='crossroad'?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount, lightning:(theme==='night'),
-      boss:isBoss, dualBoss:isDualBoss, bossHp:bossHp, bossHpMain:bossHp, bossHpGuard:Math.max(3, bossHp-2),
+      boss:isBoss, dualBoss:isDualBoss, bossHp:bossHpCapped, bossHpMain:bossHpCapped, bossHpGuard:Math.max(3, bossHpCapped-2),
       clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
+      mutator:mutators.length?mutators[0]:null, mutators:mutators,
       mission:mission
     };
   }
@@ -2176,6 +2350,11 @@
   })();
   const BARREL_SPOTS=[[0.6,-24.5],[-2.2,-26.5],[3.0,-28],[-4.0,-25],[0,-30]];
 
+  function endlessMutators(n){ try { const p=chapterPlan(n); return (p && Array.isArray(p.mutators)) ? p.mutators.slice() : []; } catch(e){ return []; } }
+  function getMutators(n){ return endlessMutators(n); }
+  function mutatorsForChapter(n){ return endlessMutators(n); }
+  function chapterMutators(n){ return endlessMutators(n); }
+  function endlessMutatorList(){ return ['windy','blackout','swift','armored','gold_surge','hazard_row']; }
   function updateBossBar(){
     if(!bossBarEl || !bossFillEl || !bossBarLabelEl) return;
     if(currentModeType!=='boss' || window._mode!=='playing'){ bossBarEl.classList.add('hidden'); return; }
@@ -2532,7 +2711,10 @@
     lastCivDeathReason='';
     gameTime=0;
     const magBonus=upgLvl('mag')*2;
-    bulletsLeft=plan.ammo+magBonus;
+    const supplyAmmoBonus=Math.min(6, (supply.ammo||0)*2);
+    bulletsLeft=plan.ammo+magBonus+supplyAmmoBonus;
+    shieldsLeft=Math.min(6, upgLvl('shield')+(supply.shield||0));
+    if(plan && typeof plan.goldCount==='number') plan.goldCount=Math.min(6, plan.goldCount+(supply.gold||0));
     wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
     applyAtmosphere(plan.theme||'sunset');
     applyRoofAngle(plan.roof||'center');
@@ -2551,13 +2733,19 @@
     window._mode='playing';
     renderUpgradeBadges();
     showFirstShotGuide();
+    const mutBadge=document.getElementById('mutatorBadge');
+    if(mutBadge){
+      const ms=plan.mutators||[];
+      if(ms.length && chapter>=11){ mutBadge.textContent=ms.map(m=>t('mutator.'+m+'.name')).join(' · '); mutBadge.classList.remove('hidden'); }
+      else { mutBadge.classList.add('hidden'); mutBadge.textContent=''; }
+    }
     showBanner(t('game.level')+' '+chapter+' — '+t(plan.title));
     const civNames=[];
     for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
     console.log('CHAPTER START:', chapter, 'mod='+currentModeType, 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
   }
   function updateHUD(){
-    if(chapterVal) chapterVal.textContent=chapter;
+    if(chapterVal) chapterVal.textContent = (chapter>=11) ? (chapter+' ∞') : chapter;
     if(zombieVal) zombieVal.textContent=aliveZombieCount();
     if(ammoVal) ammoVal.textContent=bulletsLeft;
     if(scoreVal) scoreVal.textContent=score;
@@ -2655,6 +2843,9 @@
     if(chapter>bestChapter) bestChapter=chapter;
     if(currentModeType==='boss' && chapter>=5) unlockAchievement('ilk_boss');
     if(pierceX2Done) unlockAchievement('delici_usta');
+    if(chapter>=15) unlockAchievement('b15_survivor');
+    if(chapter>=25) unlockAchievement('b25_hunter');
+    if(chapter>=50) unlockAchievement('b50_legend');
     if(chapter===10){
       unlockAchievement('sezon1_final');
       winBannerSuffix=t('end.seasonComplete');
@@ -4774,7 +4965,7 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: i18n-fix-8\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
+        debugStripEl.textContent='BUILD: endless-v9\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
@@ -4845,10 +5036,10 @@
   loop();
 
   btnPlayEl.addEventListener('click',()=>{ startChapter(parseInt(btnPlayEl.dataset.chapter||'1',10)||1); });
-  btnFreshEl.addEventListener('click',()=>{ resetUpgrades(); startChapter(1); });
+  btnFreshEl.addEventListener('click',()=>{ resetUpgrades(); resetSupply(); startChapter(1); });
   btnNextEl.addEventListener('click',()=>{ sfxClick(); openUpgradeScreen(); });
   btnRetryEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter); });
-  btnRestartEl.addEventListener('click',()=>{ sfxClick(); resetUpgrades(); startChapter(1); });
+  btnRestartEl.addEventListener('click',()=>{ sfxClick(); resetUpgrades(); resetSupply(); startChapter(1); });
   document.getElementById('btnMenu').addEventListener('click',goMenu);
   if(btnMuteEl) btnMuteEl.addEventListener('click', function(){ toggleMute(); sfxClick(); });
   if(btnPauseEl) btnPauseEl.addEventListener('click', function(){ sfxClick(); pauseGame(); });
