@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="762mermi">
 <title>762mermi · 7.62mm Sniper Oyunu</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23e63946' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e63946'/%3E%3C/svg%3E">
 <style>
@@ -183,6 +187,12 @@
     .hudCenter { top:52%; }
     #focusRing, #focusSvg { width:64px; height:64px; }
   }
+  #hudControls { position:absolute; top:calc(52px + var(--sat)); right:calc(10px + var(--sar)); display:flex; flex-direction:column; gap:6px; pointer-events:auto; z-index:6; }
+  .hudCtrlBtn { width:44px; height:44px; min-width:44px; border:1px solid var(--line); background:rgba(20,20,24,0.7); color:var(--fg); font-size:18px; cursor:pointer; touch-action:manipulation; backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; border-radius:8px; }
+  .hudCtrlBtn:active { transform:scale(0.95); }
+  #pauseScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto; padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
+  #firstShotGuide { position:fixed; bottom:calc(110px + var(--sab)); left:50%; transform:translateX(-50%); z-index:7; pointer-events:none; padding:8px 16px; background:rgba(10,10,12,0.72); border:1px solid rgba(255,255,255,0.22); border-radius:999px; color:#fff; font-weight:700; font-size:14px; letter-spacing:1px; white-space:nowrap; animation:fsgPulse 1.6s ease-in-out infinite; }
+  @keyframes fsgPulse { 0%,100% { opacity:0.72; transform:translateX(-50%) scale(1); } 50% { opacity:1; transform:translateX(-50%) scale(1.05); } }
 </style>
 </head>
 <body>
@@ -193,6 +203,7 @@
   <div id="loadBox"><div id="loadText">Modeller yükleniyor... 0/10</div><div class="loadTrack"><div id="loadFill"></div></div></div>
   <button class="menuBtn primary" id="btnPlay" disabled>OYNA · BÖLÜM 1</button>
   <button class="menuBtn hidden" id="btnFresh" disabled>BAŞTAN BAŞLA</button>
+  <button class="menuBtn" id="btnShareMenu">SKORU PAYLAŞ</button>
   <div class="bests">En yüksek bölüm: <b id="bestChapter">0</b><br>En yüksek skor: <b id="bestScore">0</b></div>
   <div class="hint">Kırmızı halkalı zombileri vur, yeşil halkalı sivillere ateş etme. Basılı tut = dürbün, bırak = ateş. Kafadan vuruş +1 mermi.</div>
 </div>
@@ -215,6 +226,10 @@
   <div class="crosshair"></div>
   <div id="alignHint" class="hidden">x2 HİZALI</div>
   <div id="cancelZone">İPTAL</div>
+  <div id="hudControls">
+    <button class="hudCtrlBtn" id="btnMute" aria-label="Ses">🔊</button>
+    <button class="hudCtrlBtn" id="btnPause" aria-label="Duraklat">⏸</button>
+  </div>
 </div>
 <div id="scopeOverlay"></div>
 <div id="cineBarTop"></div>
@@ -245,8 +260,19 @@
     <button class="menuBtn primary hidden" id="btnRetry">TEKRAR DENE</button>
     <button class="menuBtn hidden" id="btnRestart">BAŞTAN BAŞLA</button>
     <button class="menuBtn" id="btnMenu">MENÜ</button>
+    <button class="menuBtn" id="btnShareEnd">SKORU PAYLAŞ</button>
   </div>
 </div>
+<div id="pauseScreen" class="hidden">
+  <h2>DURAKLATILDI</h2>
+  <div class="endBtns">
+    <button class="menuBtn primary" id="btnResume">DEVAM ET</button>
+    <button class="menuBtn primary" id="btnRestartChapter">BÖLÜMÜ YENİDEN BAŞLAT</button>
+    <button class="menuBtn" id="btnPauseMenu">ANA MENÜ</button>
+    <button class="menuBtn" id="btnSharePause">SKORU PAYLAŞ</button>
+  </div>
+</div>
+<div id="firstShotGuide" class="hidden">Basılı tut → nişan al → bırak</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="window._gltfFailed=true"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js" onerror="window._skelFailed=true"></script>
@@ -254,9 +280,13 @@
 (function(){
 "use strict";
   let audioCtx=null;
+  let muted=false;
+  try { muted = (localStorage.getItem('762mermi_muted') === '1'); } catch(e) { muted=false; }
+  let firstShotDone=false;
+  try { firstShotDone = (localStorage.getItem('762mermi_firstShotDone') === '1'); } catch(e) { firstShotDone=false; }
   function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
-  function playNoise(dur,freq,vol,type){ if(!audioCtx) return; const sr=audioCtx.sampleRate; const buf=audioCtx.createBuffer(1,Math.max(1,sr*dur),sr); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.15)); const src=audioCtx.createBufferSource(); src.buffer=buf; const f=audioCtx.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=freq||800; const g=audioCtx.createGain(); g.gain.value=vol||0.5; src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(); src.stop(audioCtx.currentTime+dur); }
-  function playTone(freq,dur,vol,type,slide){ if(!audioCtx) return; const o=audioCtx.createOscillator(); o.type=type||'sine'; o.frequency.value=freq; if(slide) o.frequency.exponentialRampToValueAtTime(slide,audioCtx.currentTime+dur); const g=audioCtx.createGain(); g.gain.setValueAtTime(vol||0.4,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur); }
+  function playNoise(dur,freq,vol,type){ if(muted) return; if(!audioCtx) return; const sr=audioCtx.sampleRate; const buf=audioCtx.createBuffer(1,Math.max(1,sr*dur),sr); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.15)); const src=audioCtx.createBufferSource(); src.buffer=buf; const f=audioCtx.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=freq||800; const g=audioCtx.createGain(); g.gain.value=vol||0.5; src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(); src.stop(audioCtx.currentTime+dur); }
+  function playTone(freq,dur,vol,type,slide){ if(muted) return; if(!audioCtx) return; const o=audioCtx.createOscillator(); o.type=type||'sine'; o.frequency.value=freq; if(slide) o.frequency.exponentialRampToValueAtTime(slide,audioCtx.currentTime+dur); const g=audioCtx.createGain(); g.gain.setValueAtTime(vol||0.4,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur); }
   // Hypercasual ates: kisa parlak pop/snap + hafif bas punch (telefon hoparlorunde net).
   function sfxShot(){ ensureAudio(); playTone(150,0.06,0.55,'square',80); playTone(90,0.18,0.85,'sine',38); playNoise(0.06,2600,0.45,'highpass'); playNoise(0.12,700,0.35,'lowpass'); }
   function sfxHit(){ ensureAudio(); playTone(880,0.12,0.4,'triangle'); playTone(1320,0.08,0.25,'sine'); }
@@ -299,7 +329,7 @@
     if(_whooshGain){ try{ _whooshGain.disconnect(); }catch(e){} _whooshGain=null; }
   }
   function sfxBulletWhoosh(dur){
-    ensureAudio(); stopBulletWhoosh(); if(!audioCtx) return;
+    if(muted) return; ensureAudio(); stopBulletWhoosh(); if(!audioCtx) return;
     dur=Math.max(0.25,dur||1.0);
     const sr=audioCtx.sampleRate;
     const buf=audioCtx.createBuffer(1,Math.max(1,Math.floor(sr*dur)),sr);
@@ -589,6 +619,7 @@
   let wind={speed:0.8, angle:Math.random()*Math.PI*2};
   let aimActive=false, aimYaw=0, aimPitch=0;
   let camPunch=0;
+  let shake={amp:0,t:0,dur:0.18};
   let bulletCam=null, bulletCamBullet=null, bulletCamRibbon=null, camSkipGuardUntil=0;
   let roofGlide=null;
   const MAIN_CAM_POS=new THREE.Vector3(0,ROOF_Y+2.2,2.85);
@@ -602,6 +633,7 @@
   let lastMoveTime=0, holdStillTime=0;
   let focusProgress=0, focused=false, cancelHover=false;
   let gameTime=0;
+  let paused=false;
   const clock=new THREE.Clock();
   let lastTime=performance.now()/1000;
 
@@ -650,6 +682,16 @@
   const btnNextEl=document.getElementById('btnNext');
   const btnRetryEl=document.getElementById('btnRetry');
   const btnRestartEl=document.getElementById('btnRestart');
+  const btnMuteEl=document.getElementById('btnMute');
+  const btnPauseEl=document.getElementById('btnPause');
+  const pauseScreenEl=document.getElementById('pauseScreen');
+  const btnResumeEl=document.getElementById('btnResume');
+  const btnRestartChapterEl=document.getElementById('btnRestartChapter');
+  const btnPauseMenuEl=document.getElementById('btnPauseMenu');
+  const btnSharePauseEl=document.getElementById('btnSharePause');
+  const btnShareEndEl=document.getElementById('btnShareEnd');
+  const btnShareMenuEl=document.getElementById('btnShareMenu');
+  const firstShotGuideEl=document.getElementById('firstShotGuide');
 
   function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -686,6 +728,32 @@
     if(btnFreshEl){ if(bc>=1) btnFreshEl.classList.remove('hidden'); else btnFreshEl.classList.add('hidden'); }
   }
   refreshBests();
+  function updateMuteBtn(){ if(btnMuteEl) btnMuteEl.textContent = muted ? '🔇' : '🔊'; }
+  function setMuted(v){ muted=!!v; try{ localStorage.setItem('762mermi_muted', muted?'1':'0'); }catch(e){} updateMuteBtn(); }
+  function toggleMute(){ setMuted(!muted); if(!muted) ensureAudio(); }
+  function triggerShake(amp,dur){ if(amp>(shake.amp||0) || (shake.t||0)<=0){ shake.amp=amp; shake.dur=dur||0.18; shake.t=shake.dur; } }
+  function showFirstShotGuide(){ if(firstShotDone) return; if(chapter!==1) return; if(firstShotGuideEl) firstShotGuideEl.classList.remove('hidden'); }
+  function hideFirstShotGuide(){ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); if(!firstShotDone){ firstShotDone=true; try{ localStorage.setItem('762mermi_firstShotDone','1'); }catch(e){} } }
+  function copyText(t){
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); return true; } }catch(e){}
+    try{ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); return true; }catch(e){ return false; }
+  }
+  function shareScore(btn){
+    const x = (window._mode==='ended' || window._mode==='playing') ? chapter : (parseInt(storeGet('762mermi_best_chapter')||'0',10)||0);
+    const y = (window._mode==='ended' || window._mode==='playing') ? score : (parseInt(storeGet('762mermi_best_score')||'0',10)||0);
+    const text = "762mermi'de Bölüm "+x+"'e ulaştım! Skor: "+y+" — Geçebilir misin? https://furkanpatlar.github.io/762mermi/";
+    if(navigator.share){
+      navigator.share({title:'762mermi', text:text}).catch(function(){});
+    } else {
+      copyText(text);
+      if(btn){ btn.textContent='Kopyalandı!'; setTimeout(function(){ btn.textContent='SKORU PAYLAŞ'; }, 1500); }
+    }
+  }
+  function pauseGame(){ if(window._mode!=='playing' || chapterEnding) return; paused=true; if(pauseScreenEl) pauseScreenEl.classList.remove('hidden'); }
+  function resumeGame(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); lastTime=performance.now()/1000; }
+  function restartChapterFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); sfxClick(); startChapter(chapter); }
+  function goMenuFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); goMenu(); }
+  updateMuteBtn();
   window._mode='menu';
   // Ilk acilis yukleme kapisi: 8 karakter + playerChar + tufek (10 birim) hazir olmadan Oyna kilitli.
   const LOAD_TOTAL=10;
@@ -2006,6 +2074,8 @@
     if(!assetsReady) return;
     ensureAudio(); sfxClick();
     clearTransient();
+    paused=false;
+    if(pauseScreenEl) pauseScreenEl.classList.add('hidden');
     chapter=Math.max(1, n|0);
     const plan=chapterPlan(chapter);
     gameMode='protect';
@@ -2036,6 +2106,7 @@
     hudEl.classList.remove('hidden');
     window._mode='playing';
     renderUpgradeBadges();
+    showFirstShotGuide();
     showBanner('BÖLÜM '+chapter+' — '+plan.title);
     const civNames=[];
     for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
@@ -2118,6 +2189,7 @@
     showPopup('DELİCİ x'+tier+'! +1 MERMİ', center.clone().add(new THREE.Vector3(0,0.45,0)), '#ffb020');
     showPopup('+'+totalPts, center.clone().add(new THREE.Vector3(0,0.8,0)), '#ffd700');
     sfxCollateral(tier);
+    if(tier>=2) triggerShake(0.1,0.16);
     console.log('COLLATERAL: x'+tier+', +'+totalPts+' puan, +1 mermi -> ammo='+bulletsLeft+', score='+score);
     updateMissionBadge();
     updateHUD();
@@ -2148,6 +2220,7 @@
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
     gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
     hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
+    if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden');
     const prevBestScore=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
     let isRecord=false;
     if(win && score>prevBestScore){ storeSet('762mermi_best_score', String(score)); isRecord=true; }
@@ -2195,6 +2268,8 @@
     hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
     menuEl.classList.remove('hidden');
     if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden');
+    if(pauseScreenEl) pauseScreenEl.classList.add('hidden');
+    paused=false;
     window._mode='menu';
     renderUpgradeBadges();
     refreshBests();
@@ -2588,6 +2663,7 @@
   function fire(){
     if(window._mode!=='playing') return;
     if(!aimActive) return;
+    hideFirstShotGuide();
     const dir=new THREE.Vector3();
     camera.updateMatrixWorld(true);
     camera.getWorldDirection(dir);
@@ -2674,6 +2750,7 @@
   function getPos(e){ return {x:e.clientX, y:e.clientY}; }
   function onPointerDown(e){
     if(window._mode!=='playing') return;
+    if(paused) return;
     if(performance.now()<camSkipGuardUntil) return;
     if(trySkipBulletCam()){ e.preventDefault(); return; }
     if(roofGlide){
@@ -2942,6 +3019,7 @@
         showPopup((isHeadshot?'ZIRH KRİTİK -':'ZIRH -')+dmg+' ('+u.hp+'/'+u.maxHp+')', center, isHeadshot?'#ffd700':'#ffb020');
         sfxHit();
         navigator.vibrate?.(20);
+        triggerShake(0.12,0.2);
         hitmarkerEl.classList.add('show');
         setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
         hits++; combo++; if(combo>bestCombo) bestCombo=combo;
@@ -2957,6 +3035,7 @@
       burst(center, 0xff6600, 28);
       burst(center, 0x222630, 18);
       sfxBossKill();
+      triggerShake(0.25,0.32);
       showPopup('BOSS İNDİ! +1000', center.clone().add(new THREE.Vector3(0,0.6,0)), '#ffd700');
     }
     const pierceTank=isEnemy && !isBoss && pierce && !isHeadshot && (u.hp||1)>1;
@@ -3037,6 +3116,7 @@
       burst(center, 0xff6600, 22);
       burst(center, 0x555555, 12);
       sfxBigExplosion();
+      triggerShake(0.2,0.28);
       const boom=applyBarrelExplosion(center, hitTarget);
       gained+=boom.score;
       showPopup('BUM! +'+gained, center, '#ffaa33');
@@ -3072,6 +3152,7 @@
         burst(center, 0xff8800, 18);
         showPopup('MİNİ PATLAMA!', center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffaa33');
         sfxExplode();
+        triggerShake(0.09,0.16);
         for(const t2 of targets){
           const u2=t2.userData||{};
           if(t2===hitTarget || u2.type!=='enemy' || u2.hit || u2.dead) continue;
@@ -3954,6 +4035,11 @@
   function loop(){
     requestAnimationFrame(loop);
     const now=performance.now()/1000;
+    if(paused){
+      lastTime=now;
+      renderer.render(scene,camera);
+      return;
+    }
     const rawDt=Math.min(0.35, Math.max(0, now-lastTime));
     let dt=now-lastTime; lastTime=now;
     if(dt>0.1) dt=0.1;
@@ -4021,6 +4107,16 @@
           nightGlows.forEach(s=>{ if(s.material) s.material.opacity=0.85; });
         }
       }
+      // Mikro-kamera sarsintisi (hizdan bagimsiz, hizli sonumleme).
+      if(shake.t>0 && !roofGlide){
+        const f=shake.t/Math.max(0.001,shake.dur);
+        const a=shake.amp*f;
+        camera.position.x += (Math.random()-0.5)*a;
+        camera.position.y += (Math.random()-0.5)*a*0.6;
+        camera.position.z += (Math.random()-0.5)*a;
+        shake.t -= dt;
+        if(shake.t<=0){ shake.t=0; shake.amp=0; }
+      }
       updateHUD();
       // Bolum sonu kontrolu: once Bullet-Cam ve havadaki mermi bitsin.
       const camNow=!!(bulletCam && bulletCam.active);
@@ -4065,6 +4161,14 @@
   btnRetryEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter); });
   btnRestartEl.addEventListener('click',()=>{ sfxClick(); resetUpgrades(); startChapter(1); });
   document.getElementById('btnMenu').addEventListener('click',goMenu);
+  if(btnMuteEl) btnMuteEl.addEventListener('click', function(){ toggleMute(); sfxClick(); });
+  if(btnPauseEl) btnPauseEl.addEventListener('click', function(){ sfxClick(); pauseGame(); });
+  if(btnResumeEl) btnResumeEl.addEventListener('click', function(){ sfxClick(); resumeGame(); });
+  if(btnRestartChapterEl) btnRestartChapterEl.addEventListener('click', function(){ sfxClick(); restartChapterFromPause(); });
+  if(btnPauseMenuEl) btnPauseMenuEl.addEventListener('click', function(){ sfxClick(); goMenuFromPause(); });
+  if(btnSharePauseEl) btnSharePauseEl.addEventListener('click', function(){ sfxClick(); shareScore(btnSharePauseEl); });
+  if(btnShareEndEl) btnShareEndEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareEndEl); });
+  if(btnShareMenuEl) btnShareMenuEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareMenuEl); });
   function handleResize(){
     camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
