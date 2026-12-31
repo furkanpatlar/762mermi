@@ -13,7 +13,7 @@
   :root { --bg:#0a0a0c; --panel:#141418; --line:#2a2a30; --fg:#f2f2f2; --red:#e63946; --red2:#ff5a66; --gold:#d4af37; --muted:#8a8a92;
     --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif;
+  html,body { margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif;
     touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #gameCanvas, canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; cursor:crosshair; }
   .hidden { display:none !important; }
@@ -360,7 +360,7 @@
   const canvas=document.getElementById('gameCanvas');
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.setSize(Math.max(1, (canvas.clientWidth||window.innerWidth)), Math.max(1, (canvas.clientHeight||window.innerHeight)), false);
   document.body.appendChild(renderer.domElement);
   canvas.style.display='none';
 
@@ -631,6 +631,7 @@
   const RIBBON_MAX=24;
   let dragStartX=0, dragStartY=0, aimPointerId=null;
   let lastMoveTime=0, holdStillTime=0;
+  let aimStableX=0, aimStableY=0, aimHasStable=false;
   let focusProgress=0, focused=false, cancelHover=false;
   let gameTime=0;
   let paused=false;
@@ -2737,6 +2738,29 @@
       muzzleFlashTime=0.07;
     }
     if(trigger) startBulletCam(trigger, pred, vel, origin, shot);
+    if(DEBUG_HITBOX){
+      try{
+        const hit=pred.hit||null;
+        const target=hit?hit.target:null;
+        const tu=target?target.userData:{};
+        const hs=target?targetHeadSphere(target,0):null;
+        const windSpeed=(typeof wind!=='undefined' && wind)?wind.speed:0;
+        const rayHeadDist=(hs && hit)?hs.center.distanceTo(hit.point):null;
+        lastShotDebug={
+          result: hit?(hit.part||'BODY'):'MISS',
+          model: target?(tu.name||tu.type||'target'):'-',
+          rayHeadDist: rayHeadDist,
+          headR: hs?hs.radius:null,
+          headY: hs?hs.center.y:null,
+          hitY: hit?hit.point.y:null,
+          wind: windSpeed
+        };
+        const pt=hit?hit.point.clone():(pred.path&&pred.path.length?pred.path[pred.path.length-1].pos.clone():origin.clone());
+        const m=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshBasicMaterial({color:0xff4da6,transparent:true,opacity:0.9,depthTest:false}));
+        m.position.copy(pt); m.renderOrder=30; scene.add(m);
+        debugShotPoints.push({mesh:m,t0:performance.now()/1000});
+      }catch(e){ console.warn('debug shot err', e); }
+    }
     aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
     scopeEl.classList.remove('on');
     bulletsLeft=Math.max(0,bulletsLeft-1);
@@ -2770,6 +2794,7 @@
     aimActive=true; aimPointerId=e.pointerId; aimYaw=0; aimPitch=0;
     const p=getPos(e);
     dragStartX=p.x; dragStartY=p.y;
+    aimStableX=p.x; aimStableY=p.y; aimHasStable=true;
     lastMoveTime=performance.now()/1000;
     holdStillTime=0;
     scopeEl.classList.add('on');
@@ -2782,15 +2807,20 @@
     const p=getPos(e);
     const dx=p.x-dragStartX;
     const dy=p.y-dragStartY;
-    // Hassasiyet ekranin kisa kenarina gore olceklenir (kucuk ekranda ne hantal ne asiri hizli).
-    const minDim=Math.max(280, Math.min(window.innerWidth, window.innerHeight));
-    const sizeScale=Math.max(0.75, Math.min(2.2, 760/minDim));
-    const zoomFactor=Math.max(0.25, camera.fov/getBaseFov());
-    const sens=0.0025*zoomFactor*sizeScale;
-    aimYaw=-dx*sens;
-    aimPitch=-dy*sens;
-    aimYaw=Math.max(-0.7,Math.min(0.7,aimYaw));
-    aimPitch=Math.max(-0.6,Math.min(0.5,aimPitch));
+    // Kisa dokunmatik titreşimleri nişanı bozmasın: yalnızca yeterli hareket varsa aim güncelle.
+    const jitterDist=Math.hypot(p.x-aimStableX, p.y-aimStableY);
+    if(jitterDist>=4 || !aimHasStable){
+      // Hassasiyet ekranin kisa kenarina gore olceklenir (kucuk ekranda ne hantal ne asiri hizli).
+      const minDim=Math.max(280, Math.min(window.innerWidth, window.innerHeight));
+      const sizeScale=Math.max(0.75, Math.min(2.2, 760/minDim));
+      const zoomFactor=Math.max(0.25, camera.fov/getBaseFov());
+      const sens=0.0025*zoomFactor*sizeScale;
+      aimYaw=-dx*sens;
+      aimPitch=-dy*sens;
+      aimYaw=Math.max(-0.7,Math.min(0.7,aimYaw));
+      aimPitch=Math.max(-0.6,Math.min(0.5,aimPitch));
+      aimStableX=p.x; aimStableY=p.y; aimHasStable=true;
+    }
     lastMoveTime=performance.now()/1000;
     const rect=cancelEl.getBoundingClientRect();
     const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
@@ -2807,6 +2837,7 @@
     const rect=cancelEl.getBoundingClientRect();
     const over=p.x>=rect.left && p.x<=rect.right && p.y>=rect.top && p.y<=rect.bottom;
     aimPointerId=null;
+    aimHasStable=false;
     if(over || cancelHover){ cancelAim(); }
     else { fire(); }
     cancelEl.classList.remove('hover');
@@ -3016,7 +3047,7 @@
           }
         }
         const res=segmentBodyHit(b.prevPos,b.pos,t,ds);
-        if(res && (!pick || res.t<pick.t)) pick={t:res.t,point:res.point,part:'BODY',box:box};
+        if(res && (!pick || res.t < pick.t - 0.01)) pick={t:res.t,point:res.point,part:'BODY',box:box};
       }
       if(pick && (!best || pick.t<best.t)){
         best={target:t,t:pick.t,point:pick.point,part:pick.part,box:pick.box};
@@ -3973,6 +4004,12 @@
   // Hafif hitbox debug katmani: yalnizca URL'de ?debugHitbox=1 varken aktif.
   const debugHitboxGroup=new THREE.Group();
   if(DEBUG_HITBOX) scene.add(debugHitboxGroup);
+  let debugStripEl=null, lastShotDebug=null, debugShotPoints=[];
+  if(DEBUG_HITBOX){
+    debugStripEl=document.createElement('div');
+    debugStripEl.style.cssText='position:fixed;right:10px;bottom:10px;z-index:10001;max-width:46vw;font:11px/1.35 monospace;color:#e6f6ff;background:rgba(8,12,20,0.72);border:1px solid rgba(120,180,255,0.45);border-radius:8px;padding:6px 8px;pointer-events:none;white-space:pre;backdrop-filter:blur(2px);';
+    document.body.appendChild(debugStripEl);
+  }
   const _dbgHeadMat=new THREE.MeshBasicMaterial({color:0xffe600,wireframe:true,depthTest:false,transparent:true,opacity:0.9});
   const _dbgBodyMat=new THREE.MeshBasicMaterial({color:0xff2a2a,wireframe:true,depthTest:false,transparent:true,opacity:0.8});
   const _dbgNeckMat=new THREE.LineBasicMaterial({color:0x38bdf8,depthTest:false,transparent:true,opacity:0.95});
@@ -4122,6 +4159,14 @@
       const camStill=!!(bulletCam && bulletCam.active);
       if(!camStill) updateBullets(sdt);
       updateParticles(sdt);
+      if(DEBUG_HITBOX){
+        const now=performance.now()/1000;
+        for(let i=debugShotPoints.length-1;i>=0;i--){
+          const sp=debugShotPoints[i];
+          if(now-sp.t0>2.5){ scene.remove(sp.mesh); if(sp.mesh.geometry) sp.mesh.geometry.dispose(); debugShotPoints.splice(i,1); }
+          else { sp.mesh.material.opacity=0.9*(1-(now-sp.t0)/2.5); }
+        }
+      }
       camPunch*=Math.pow(0.001,dt);
       fovPunch*=Math.exp(-dt*14);
       if(fovPunch<0.05) fovPunch=0;
@@ -4148,6 +4193,11 @@
       updateAimAssist();
       updateDangerLine();
       updateHitboxDebug();
+      if(DEBUG_HITBOX && debugStripEl){
+        const d=window._crosshairDiff||{dx:0,dy:0};
+        const ls=lastShotDebug||{};
+        debugStripEl.textContent='BUILD: fix-hitbox-2\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-');
+      }
       // Tüplü zombi lambası yanıp sönsün.
       const blink=Math.sin(gameTime*8)>0;
       targets.forEach(t=>{ if(t.userData && t.userData.tubeLamp){ t.userData.tubeLamp.material.color.setHex(blink?0xffcc00:0xff3333); } });
@@ -4231,13 +4281,30 @@
   if(btnShareEndEl) btnShareEndEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareEndEl); });
   if(btnShareMenuEl) btnShareMenuEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareMenuEl); });
   function handleResize(){
-    camera.aspect=window.innerWidth/window.innerHeight;
+    const _w=Math.max(1, canvas.clientWidth||window.innerWidth);
+    const _h=Math.max(1, canvas.clientHeight||window.innerHeight);
+    camera.aspect=_w/_h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-    renderer.setSize(window.innerWidth,window.innerHeight);
+    renderer.setSize(_w,_h,false);
+    if(typeof updateCrosshairDebug==='function') updateCrosshairDebug();
+  }
+  function updateCrosshairDebug(){
+    if(!DEBUG_HITBOX) return;
+    const crect=renderer.domElement.getBoundingClientRect();
+    const cx=crect.left+crect.width/2;
+    const cy=crect.top+crect.height/2;
+    let dx=0,dy=0;
+    if(crosshairEl){
+      const r=crosshairEl.getBoundingClientRect();
+      dx=(r.left+r.width/2)-cx;
+      dy=(r.top+r.height/2)-cy;
+    }
+    window._crosshairDiff={dx:dx,dy:dy};
   }
   window.addEventListener('resize',handleResize);
   window.addEventListener('orientationchange',function(){ setTimeout(handleResize,120); });
+  updateCrosshairDebug();
   refreshBests();
   // Test/otomasyon icin durum kancasi.
   window._762 = {
