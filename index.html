@@ -79,7 +79,7 @@
   #hitmarker::before,#hitmarker::after { content:""; position:absolute; background:var(--red2); }
   #hitmarker::before { left:19px; top:0; width:2px; height:40px; transform:rotate(45deg); }
   #hitmarker::after { left:19px; top:0; width:2px; height:40px; transform:rotate(-45deg); }
-  #endScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto;
+  #endScreen { position:fixed; inset:0; z-index:10; pointer-events:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto;
     padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
   #endScreen h2 { color:var(--red2); font-size:clamp(28px,6vw,48px); margin:0 0 16px; }
   .summary { background:var(--panel); border:1px solid var(--line); padding:20px 28px; min-width:min(360px,90vw); line-height:2; }
@@ -449,6 +449,35 @@
   }
   const ROOF_Y=9.0;
   const DEBUG_HITBOX=(typeof location!=='undefined' && /[?&]debugHitbox=1(?:&|$)/.test(location.search||''));
+  // ?debugHitbox=1: ilk runtime hatasini (mesaj + satir) teshis seridinde gosterir.
+  window._runtimeErr='';
+  function setRuntimeErr(e, where){
+    try{
+      if(window._runtimeErr) return;
+      const msg=(e && e.message) ? e.message : String(e);
+      const line=(e && (e.lineno || e.lineNumber)) ? (e.lineno || e.lineNumber) : '-';
+      window._runtimeErr=(where?('['+where+'] '):'')+msg+' @'+line;
+      const el=window._debugStripEl;
+      if(el){
+        if(el.textContent.indexOf('\nerr=')===-1) el.textContent += '\nerr='+window._runtimeErr;
+        else el.textContent = el.textContent.replace(/\nerr=[^\n]*/, '\nerr='+window._runtimeErr);
+      }
+    }catch(_e){}
+  }
+  if(DEBUG_HITBOX){
+    try{
+      window.addEventListener('error', function(ev){
+        var msg=(ev && ev.message) || 'error';
+        var line=(ev && ev.lineno) ? ev.lineno : '-';
+        var src=(ev && ev.filename) ? String(ev.filename).split('/').pop() : '';
+        setRuntimeErr(msg+' '+(src?('('+src+')'):''), 'onerror#'+line);
+      });
+      window.addEventListener('unhandledrejection', function(ev){
+        var r=(ev && ev.reason) || 'rejection';
+        setRuntimeErr((r && r.message) ? (r.message+' @'+(r.lineno||r.lineNumber||'-')) : String(r), 'rejection');
+      });
+    }catch(e){}
+  }
   const camera=new THREE.PerspectiveCamera(getBaseFov(),window.innerWidth/window.innerHeight,0.1,600);
   camera.position.set(0,ROOF_Y+2.2,2.85);
   camera.lookAt(0,1.0,-24.0);
@@ -3471,10 +3500,13 @@
   function loseChapter(reason){
     if(window._mode!=='playing' || chapterEnding) return;
     chapterEnding=true;
-    sfxChapterFail();
-    flashRed();
+    // Opsiyonel ses/gorsel adimlar kayip ekranini asla engelleyemesin.
+    try{ sfxChapterFail(); }catch(e){ setRuntimeErr(e, 'sfxChapterFail'); }
+    try{ flashRed(); }catch(e){ setRuntimeErr(e, 'flashRed'); }
     console.log('CHAPTER FAIL:', chapter, 'reason='+reason);
-    if(bulletCam && bulletCam.active){ pendingLose=reason; return; }
+    // Bullet-Cam acik olsa bile kayip beklemede kalmaz: sinematik kapanir, ekran hemen acilir.
+    pendingLose=null;
+    try{ if(bulletCam && bulletCam.active) endBulletCam(true); }catch(e){ bulletCam=null; try{ document.body.classList.remove('bulletcam'); }catch(_e){} }
     showEndScreen(false, reason);
   }
   function winChapter(){
@@ -3505,14 +3537,28 @@
   }
   function showEndScreen(win, reason){
     window._mode='ended';
-    if(bulletCam && bulletCam.active) endBulletCam(true);
-    bullets.forEach(b=>{ if(b.mesh) scene.remove(b.mesh); if(b.trail) scene.remove(b.trail); }); bullets=[];
-    particles.forEach(p=>scene.remove(p.mesh)); particles=[];
-    gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
-    hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
-    tutorialOnChapterEnd();
-    if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden');
+    // Kritik temizlik: her adim ayri korunur; biri hata verse de kayip ekrani acilir.
+    try{ if(bulletCam && bulletCam.active) endBulletCam(true); }catch(e){ bulletCam=null; setRuntimeErr(e, 'endBulletCam'); }
+    try{ bullets.forEach(b=>{ if(b && b.mesh) scene.remove(b.mesh); if(b && b.trail) scene.remove(b.trail); }); }catch(e){ setRuntimeErr(e, 'bullets'); }
+    bullets=[];
+    try{ particles.forEach(p=>{ if(p && p.mesh) scene.remove(p.mesh); }); }catch(e){ setRuntimeErr(e, 'particles'); }
+    particles=[];
+    try{ gibs.forEach(g=>{ if(g && g.mat && g.mat.dispose) g.mat.dispose(); if(g && g.mesh) scene.remove(g.mesh); }); }catch(e){ setRuntimeErr(e, 'gibs'); }
+    gibs=[];
+    // Nisan/zoom, IPTAL, hit-stop ve Bullet-Cam kilidi kesin temizlenir.
+    try{
+      aimActive=false; aimPointerId=null; focusProgress=0; focused=false; holdStillTime=0; cancelHover=false;
+      hitStopT=0; pendingLose=null;
+      scopeEl.classList.remove('on');
+      if(cancelEl) cancelEl.classList.remove('hover');
+      if(alignHintEl) alignHintEl.classList.add('hidden');
+      document.body.classList.remove('bulletcam');
+    }catch(e){ setRuntimeErr(e, 'aimCleanup'); }
+    try{ hudEl.classList.add('hidden'); }catch(e){ setRuntimeErr(e, 'hudHide'); }
+    try{ tutorialOnChapterEnd(); }catch(e){ setRuntimeErr(e, 'tutorialOnChapterEnd'); }
+    try{ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); }catch(e){}
     let isRecord=false;
+    try{
     if(!dailyMode){
       const prevBestScore=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
       if(win && score>prevBestScore){ storeSet('762mermi_best_score', String(score)); isRecord=true; bestScore=score; }
@@ -3594,9 +3640,11 @@
     endScoreEl.textContent=score;
     endHeadsEl.textContent=chapterHeadshots||headshots;
     if(isRecord) newRecordEl.classList.remove('hidden'); else newRecordEl.classList.add('hidden');
-    if(lastEndCardData) drawScoreCardPreview(lastEndCardData);
-    refreshBests();
-    endEl.classList.remove('hidden');
+    }catch(e){ setRuntimeErr(e, 'endFill'); }
+    try{ if(lastEndCardData) drawScoreCardPreview(lastEndCardData); }catch(e){ setRuntimeErr(e, 'drawScoreCard'); }
+    try{ refreshBests(); }catch(e){ setRuntimeErr(e, 'refreshBests'); }
+    // Overlay her kosulda, en ustte ve tiklanabilir acilir.
+    try{ endEl.classList.remove('hidden'); endEl.style.pointerEvents='auto'; endEl.style.zIndex='10'; }catch(e){ setRuntimeErr(e, 'endShow'); }
     console.log('CHAPTER RESULT: '+(win?'win':'lose')+', chapter='+chapter+', reason='+(reason||'-')+', score='+score+', stars='+(win?currentStars:0)+', heads='+headshots+', chapterHeads='+chapterHeadshots+', ammoLeft='+bulletsLeft);
   }
   function goMenu(){
@@ -5568,6 +5616,7 @@
     debugStripEl=document.createElement('div');
     debugStripEl.style.cssText='position:fixed;right:10px;bottom:10px;z-index:10001;max-width:46vw;font:11px/1.35 monospace;color:#e6f6ff;background:rgba(8,12,20,0.72);border:1px solid rgba(120,180,255,0.45);border-radius:8px;padding:6px 8px;pointer-events:none;white-space:pre;backdrop-filter:blur(2px);';
     document.body.appendChild(debugStripEl);
+    window._debugStripEl=debugStripEl;
   }
   const _dbgHeadMat=new THREE.MeshBasicMaterial({color:0xffe600,wireframe:true,depthTest:false,transparent:true,opacity:0.9});
   const _dbgBodyMat=new THREE.MeshBasicMaterial({color:0xff2a2a,wireframe:true,depthTest:false,transparent:true,opacity:0.8});
@@ -5689,8 +5738,7 @@
     }
   }
 
-  function loop(){
-    requestAnimationFrame(loop);
+  function loopFrame(){
     const now=performance.now()/1000;
     if(paused){
       lastTime=now;
@@ -5765,7 +5813,7 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: runner-zombie-v12\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
+        debugStripEl.textContent='BUILD: fix-civ-freeze-v12\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\nerr='+(window._runtimeErr||'none');
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
@@ -5832,6 +5880,11 @@
     }
     updatePlayerWeapon(dt);
     renderer.render(scene,camera);
+  }
+  function loop(){
+    // Planlama her zaman en basta; govdedeki tek bir hata ana donguyu oldurmez.
+    requestAnimationFrame(loop);
+    try{ loopFrame(); }catch(e){ setRuntimeErr(e, 'loop'); }
   }
   lastTime=performance.now()/1000;
   loop();
