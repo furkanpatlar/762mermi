@@ -4468,6 +4468,10 @@
         const rayEnd=(pred.path && pred.path.length)?pred.path[pred.path.length-1].pos:{x:origin.x+dir.x*120,y:origin.y+dir.y*120,z:origin.z+dir.z*120};
         const cd=civShotDiag(origin, rayEnd);
         const civHitPart=(hit && tu.type==='civilian')?(hit.part==='HEAD'?'head':'body'):'none';
+        // Gercek ruzgar uygulanmis merminin yatay sapmasi (metre): B1 yakini icin kademeli/dogal.
+        const _wx=Math.cos(wind.angle)*getWindAccel(), _wz=Math.sin(wind.angle)*getWindAccel();
+        const _tFlight=Math.max(0.001, (pred && pred.time) ? pred.time : 0);
+        const windDriftX=0.5*_wx*_tFlight*_tFlight;
         lastShotDebug={
           result: hit?(hit.part||'BODY'):'MISS',
           model: target?(tu.name||tu.type||'target'):'-',
@@ -4479,13 +4483,17 @@
           hitY: hit?hit.point.y:null,
           wind: windSpeed,
           civHit: civHitPart,
+          civPart: cd?cd.part:'none',
           civDist: cd?cd.dist:null,
-          civLim: cd?cd.lim:null
+          civLim: cd?cd.lim:null,
+          windDriftX: windDriftX
         };
-        const pt=hit?hit.point.clone():(pred.path&&pred.path.length?pred.path[pred.path.length-1].pos.clone():origin.clone());
-        const m=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshBasicMaterial({color:0xff4da6,transparent:true,opacity:0.9,depthTest:false}));
-        m.position.copy(pt); m.renderOrder=30; scene.add(m);
-        debugShotPoints.push({mesh:m,t0:performance.now()/1000});
+        // Kirmizi/sari debug noktasi: gercek ruzgar uygulanmis isin temas/en-yakin noktasi.
+        const _pt=hit?hit.point.clone():((pred.path&&pred.path.length)?pred.path[pred.path.length-1].pos.clone():origin.clone());
+        const _m=new THREE.Mesh(new THREE.SphereGeometry(0.10,8,8), new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:0.95,depthTest:false}));
+        _m.position.copy(_pt); _m.renderOrder=30; scene.add(_m);
+        debugShotPoints.push({mesh:_m,t0:performance.now()/1000});
+        // eski pembe nokta kaldirildi; yukarida sari/kirmizi nokta birakildi.
       }catch(e){ console.warn('debug shot err', e); }
     }
     aimActive=false; focusProgress=0; focused=false; holdStillTime=0;
@@ -4689,8 +4697,9 @@
   // Sivil icin siki (affetmesiz) carpisma yardimcisi: kafa kuresi + dikey govde silindiri.
   // Kafa yaricapi gercek kafa kemigi merkezinden olculur ve daraltilir; govde genisligi/derinligi
   // sabit insan silueti kadardir. Kalkan ikonu, zemin halkasi ve efekt meshleri bu yardimcinin disindadir.
-  const CIV_HIT_BODY_R=0.20, CIV_HIT_BODY_BOTTOM=0.06, CIV_HIT_BODY_HEAD_OVERLAP=0.45;
-  const CIV_HIT_HEAD_SCALE=0.50, CIV_HIT_HEAD_MIN=0.12, CIV_HIT_HEAD_MAX=0.17;
+  // v17: siki ve merkezlenmis sivil hacmi. Kafa/govde gercek siluetine daha yakin, dis kollar ve bosluklar haric.
+  const CIV_HIT_BODY_R=0.14, CIV_HIT_BODY_BOTTOM=0.06, CIV_HIT_BODY_HEAD_OVERLAP=0.45;
+  const CIV_HIT_HEAD_SCALE=0.40, CIV_HIT_HEAD_MIN=0.10, CIV_HIT_HEAD_MAX=0.13;
   function civHitShape(t, xShift){
     const u=t.userData||{};
     const cx=t.position.x+(xShift||0), cz=t.position.z;
@@ -6217,7 +6226,7 @@
         const now=performance.now()/1000;
         for(let i=debugShotPoints.length-1;i>=0;i--){
           const sp=debugShotPoints[i];
-          if(now-sp.t0>2.5){ scene.remove(sp.mesh); if(sp.mesh.geometry) sp.mesh.geometry.dispose(); debugShotPoints.splice(i,1); }
+          if(now-sp.t0>2.0){ scene.remove(sp.mesh); if(sp.mesh.geometry) sp.mesh.geometry.dispose(); debugShotPoints.splice(i,1); }
           else { sp.mesh.material.opacity=0.9*(1-(now-sp.t0)/2.5); }
         }
       }
@@ -6256,7 +6265,7 @@
         let _civAlive=0;
         for(const _tg of targets){ if(_tg.userData && _tg.userData.type==='civilian' && !_tg.userData.hit) _civAlive++; }
         const _st='env='+(currentEnv===BRIDGE_ENV?'bridge':'city')+' mode='+(window._mode||'-')+' ce='+(chapterEnding?'1':'0')+' endHidden='+((endEl&&endEl.classList.contains('hidden'))?'1':'0')+' zIdx='+_zIdx+' civAlive='+_civAlive+' err='+(window._runtimeErr||'none');
-        debugStripEl.textContent='BUILD: fix-civ-hitbox-v16\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\ncivHit='+(ls.civHit||'none')+' | civDist='+(ls.civDist!=null?ls.civDist.toFixed(2):'-')+' | civLim='+(ls.civLim!=null?ls.civLim.toFixed(2):'-')+' | wind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\n'+_st;
+        debugStripEl.textContent='BUILD: fix-civ-hitbox-v17\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\ncivHit='+(ls.civHit||'none')+' | civPart='+(ls.civPart||'none')+' | civDist='+(ls.civDist!=null?ls.civDist.toFixed(2):'-')+' | civLim='+(ls.civLim!=null?ls.civLim.toFixed(2):'-')+' | windDriftX='+(ls.windDriftX!=null?ls.windDriftX.toFixed(4):'-')+' | err='+(window._runtimeErr||'none')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\n'+_st;
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
