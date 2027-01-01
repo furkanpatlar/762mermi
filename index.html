@@ -373,6 +373,8 @@
   function sfxHeadshotImpact(){ ensureAudio(); playTone(4300,0.022,0.52,'square',2700); playNoise(0.025,7800,0.62,'highpass'); playTone(3250,0.17,0.42,'sine',4400); playTone(1550,0.12,0.24,'triangle',2150); }
   // Metalik kask sesi: keskin "CINK" + kisa minik tik (govde/headshot sesinden net ayrilir, mute'a uyar).
   function sfxHelmetImpact(){ ensureAudio(); playTone(1960,0.035,0.42,'square',3600); playNoise(0.028,7200,0.55,'highpass'); playTone(3100,0.13,0.3,'triangle',2550); playTone(4700,0.08,0.16,'sine',4200); }
+  // Kosucu Zombi uyarisi: kisa, dusuk sesli hizli adim/uyari (mute'a uyar, rahatsiz etmez).
+  function sfxRunnerAlert(){ ensureAudio(); playTone(620,0.04,0.13,'triangle',940); playNoise(0.045,1900,0.14,'bandpass'); playTone(820,0.05,0.09,'sine',1120); }
   // Delici 7.62: parlak snap + metalik shink/ping.
   function sfxPierceShot(){ ensureAudio(); sfxShot(); playTone(2400,0.05,0.35,'square',1200); playNoise(0.045,6200,0.32,'highpass'); playTone(4200,0.1,0.22,'triangle',2600); }
   // Delici delis: net cat-cat + yukselen kisa basari akoru.
@@ -1022,7 +1024,8 @@
       'daily.streak':'🔥 {n}', 'daily.btn':'GÜNLÜK GÖREV · 🔥 {n} · {status}', 'daily.hud':'GÜN',
       'daily.winTitle':'GÜNLÜK GÖREV TAMAM!', 'daily.loseTitle':'GÜNLÜK GÖREV BİTTİ', 'daily.rowLabel':'Günlük Görev', 'daily.cardTitle':'GÜNLÜK GÖREV', 'daily.banner':'GÜNLÜK GÖREV {date}',
       'popup.boom':'BUM!', 'popup.tank':'TANK {hp}/{max}', 'popup.combo':'KOMBO x{n}',
-      'popup.helmetBroken':'KASK KIRILDI!', 'popup.helmetPierced':'KASK DELİNDİ!'
+      'popup.helmetBroken':'KASK KIRILDI!', 'popup.helmetPierced':'KASK DELİNDİ!',
+      'popup.runner':'KOŞUCU!'
     },
     en: {
       'menu.title':'762mermi', 'menu.subtitle':'Protect the civilian · Hold breath, send 7.62.',
@@ -1084,7 +1087,8 @@
       'daily.streak':'🔥 {n}', 'daily.btn':'DAILY QUEST · 🔥 {n} · {status}', 'daily.hud':'DAY',
       'daily.winTitle':'DAILY QUEST COMPLETE!', 'daily.loseTitle':'DAILY QUEST OVER', 'daily.rowLabel':'Daily Quest', 'daily.cardTitle':'DAILY QUEST', 'daily.banner':'DAILY QUEST {date}',
       'popup.boom':'BOOM!', 'popup.tank':'TANK {hp}/{max}', 'popup.combo':'COMBO x{n}',
-      'popup.helmetBroken':'HELMET BROKEN!', 'popup.helmetPierced':'HELMET PIERCED!'
+      'popup.helmetBroken':'HELMET BROKEN!', 'popup.helmetPierced':'HELMET PIERCED!',
+      'popup.runner':'RUNNER!'
     }
   };
   let currentLang = 'tr';
@@ -2328,6 +2332,16 @@
   const shieldTex=makeUnitIcon('shield');
   const dangerTex=makeUnitIcon('danger');
   function makeRingMat(color){ return new THREE.MeshBasicMaterial({color:color,side:THREE.DoubleSide,transparent:true,opacity:0.9,depthWrite:false}); }
+  // Kosucu Zombi toz pufu: paylasilan geometri/materyal + parçacık tavani (performans dostu).
+  const RUNNER_DUST_GEO=new THREE.BoxGeometry(0.12,0.1,0.12);
+  const RUNNER_DUST_MAT=new THREE.MeshBasicMaterial({color:0xcdb894,transparent:true,opacity:0.45,depthWrite:false});
+  function spawnRunnerDust(x,z){
+    if(particles.length>=100) return;
+    const m=new THREE.Mesh(RUNNER_DUST_GEO,RUNNER_DUST_MAT);
+    m.position.set(x+(Math.random()-0.5)*0.25,0.08,z+(Math.random()-0.5)*0.25);
+    scene.add(m);
+    particles.push({mesh:m, vel:new THREE.Vector3((Math.random()-0.5)*0.4,0.45+Math.random()*0.35,(Math.random()-0.5)*0.4), life:0.32+Math.random()*0.12, maxLife:0.45});
+  }
   function makeSprite(tex,size,y){
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     s.scale.set(size,size,1); s.position.set(0,y,0);
@@ -2489,13 +2503,29 @@
       if(info.fallbackFrac) fallbackHeadFrac=info.fallbackFrac;
     }
     if(isCiv) hideCivWeapon(wrapper);
-    // zemin halkasi: zombi kirmizi, altin zombi sari, sivil yesil/turkuaz
-    const ringColor=isCiv?0x22e6a8:(opts.gold?0xffd23f:0xff3b47);
+    const isRunner=!!opts.runner && !isCiv && !opts.gold && !opts.boss;
+    // zemin halkasi: zombi kirmizi, altin zombi sari, kosucu turuncu-amber, sivil yesil/turkuaz
+    const ringColor=isCiv?0x22e6a8:(opts.gold?0xffd23f:(isRunner?0xff9f1c:0xff3b47));
     const ringMat=makeRingMat(ringColor);
     const ring=new THREE.Mesh(RING_GEO,ringMat);
     ring.rotation.x=-Math.PI/2; ring.position.set(0,0.03,0);
-    ring.scale.setScalar(isCiv?1.0:Math.max(0.82, Math.min(1.12, hitW*0.85)));
+    const baseRingScale=isCiv?1.0:Math.max(0.82, Math.min(1.12, hitW*0.85));
+    ring.scale.setScalar(baseRingScale);
     wrapper.add(ring);
+    // Kosucu: cift hizli amber halka + goz/gece okunurlugu icin ince emissive turuncu bant.
+    let runnerRing=null, runnerRingMat=null, runnerBand=null, runnerBandMat=null;
+    const runnerRingScale=isRunner?(baseRingScale*1.32):0;
+    if(isRunner){
+      runnerRingMat=makeRingMat(0xffc04d); runnerRingMat.opacity=0.55;
+      runnerRing=new THREE.Mesh(RING_GEO,runnerRingMat);
+      runnerRing.rotation.x=-Math.PI/2; runnerRing.position.set(0,0.045,0);
+      runnerRing.scale.setScalar(runnerRingScale);
+      wrapper.add(runnerRing);
+      runnerBandMat=new THREE.MeshBasicMaterial({color:0xffb347});
+      runnerBand=new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.24, hitW*0.34), 0.035, 5, 16), runnerBandMat);
+      runnerBand.rotation.x=Math.PI/2; runnerBand.position.y=hitH*0.62;
+      wrapper.add(runnerBand);
+    }
     // rol isaretleri (hafif sprite)
     let shield=null, danger=null;
     if(isCiv){
@@ -2514,8 +2544,9 @@
       const want=opts.clip||'Idle';
       clip=anims.find(a=>a.name===want) || pickClip(anims,['Idle','Wave']);
     } else {
-      clip=fast?(pickClip(anims,['Run','Run_Arms','Walk'])):(pickClip(anims,['Walk','Run','Idle']));
-      timeScale=fast?Math.max(0.7,Math.min(1.5,speed/2.6)):Math.max(0.6,Math.min(1.6,speed/1.25));
+      const runVariant=fast || isRunner;
+      clip=runVariant?(pickClip(anims,['Run','Run_Arms','Walk'])):(pickClip(anims,['Walk','Run','Idle']));
+      timeScale=isRunner?Math.max(1.25,Math.min(1.4,1.15+speed*0.12)):(fast?Math.max(0.7,Math.min(1.5,speed/2.6)):Math.max(0.6,Math.min(1.6,speed/1.25)));
     }
     let mixer=null, action=null;
     if(THREE.AnimationMixer && clip){
@@ -2558,6 +2589,7 @@
       headOffX:headOffX, headOffZ:headOffZ, neckMaxFrac:neckMaxFrac, fallbackHeadFrac:fallbackHeadFrac, fallbackHead:!headBone && !!info,
       // rol alanlari
       fast:fast, gold:!!opts.gold, hp:hp, maxHp:hp, walkSpeed:speed, stunT:0, flashT:0,
+      isRunner:isRunner, runnerRing:runnerRing, runnerRingMat:runnerRingMat, runnerRingScale:runnerRingScale, runnerBand:runnerBand, dustCd:0,
       civ:opts.civ||null, ring:ring, ringMat:ringMat, shield:shield, danger:danger,
       ownedMats:ownedMats, baseEmissive:baseEmissive, normalClip:clip?clip.name:'Idle', threat:false,
       hitAction:null, resumeAction:false,
@@ -2566,10 +2598,10 @@
     };
     scene.add(wrapper); targets.push(wrapper);
     wrapper.updateMatrixWorld(true);
-    if(!isCiv && !opts.gold && opts.hasHelmet && !opts.boss) attachHelmet(wrapper);
+    if(!isCiv && !opts.gold && opts.hasHelmet && !opts.boss && !isRunner) attachHelmet(wrapper);
     let neckLimit=null;
     if(neckBone){ const np=new THREE.Vector3(); neckBone.getWorldPosition(np); neckLimit=np.y+HEAD_NECK_MARGIN; }
-    console.log('Hitbox:', key, 'rol='+role+(opts.gold?'/ALTIN':'')+(hp>1?'/TANK hp='+hp:''), 'kafaKemigi='+(headBone?headBone.name:'YOK (ust govde yedegi)'), 'kafaYaricapi='+headRadius.toFixed(3)+'m', 'kafaKaymasi='+headShift.toFixed(3)+'m', 'boyunSiniri='+(neckLimit!==null?neckLimit.toFixed(3)+'m':'YOK'), 'hitH='+hitH.toFixed(3), 'klip='+(clip?clip.name:'yok'));
+    console.log('Hitbox:', key, 'rol='+role+(opts.gold?'/ALTIN':'')+(isRunner?'/KOSUCU':'')+(hp>1?'/TANK hp='+hp:''), 'kafaKemigi='+(headBone?headBone.name:'YOK (ust govde yedegi)'), 'kafaYaricapi='+headRadius.toFixed(3)+'m', 'kafaKaymasi='+headShift.toFixed(3)+'m', 'boyunSiniri='+(neckLimit!==null?neckLimit.toFixed(3)+'m':'YOK'), 'hitH='+hitH.toFixed(3), 'klip='+(clip?clip.name:'yok'));
     return wrapper;
   }
 
@@ -2582,6 +2614,77 @@
     { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    roof:'center', layout:'explosive', mission:{type:'barrel2',   target:2, label:'mission.barrel2'} },
     { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  roof:'high',   layout:'open',      mission:{type:'headshots', target:2, label:'mission.headshots2'} }
   ];
+  // --- Kosucu Zombi: hiz, tepki mesafesi ve varyant secimi (saf fonksiyonlar) ---
+  const RUNNER_SPEED_MULT_MIN=1.6, RUNNER_SPEED_MULT_MAX=1.85, RUNNER_SWIFT_CAP_MULT=2.15, RUNNER_MIN_REACTION_SEC=4.5;
+  function runnerSpeedFor(baseNormalSpeed, mult, swift){
+    const base=Math.max(0.05, Number(baseNormalSpeed)||0.9);
+    let m=Number(mult); if(!isFinite(m)) m=1.7;
+    if(m<RUNNER_SPEED_MULT_MIN) m=RUNNER_SPEED_MULT_MIN;
+    if(m>RUNNER_SPEED_MULT_MAX) m=RUNNER_SPEED_MULT_MAX;
+    let raw=base*m;
+    if(swift) raw*=1.2;
+    const cap=base*RUNNER_SWIFT_CAP_MULT;
+    if(!isFinite(raw) || raw<0) raw=base*RUNNER_SPEED_MULT_MIN;
+    return Math.min(raw, cap);
+  }
+  function runnerMinSpawnDistance(speed){ return Math.max(0, Number(speed)||0)*RUNNER_MIN_REACTION_SEC; }
+  function runnerSpawnSafe(sp, civPositions, speed){
+    if(!sp) return false;
+    const need=runnerMinSpawnDistance(speed);
+    if(!civPositions || !civPositions.length) return true;
+    const x=Array.isArray(sp)?sp[0]:sp.x, z=Array.isArray(sp)?sp[1]:sp.z;
+    for(let i=0;i<civPositions.length;i++){
+      const c=civPositions[i]; if(!c) continue;
+      const cx=Array.isArray(c)?c[0]:c.x, cz=Array.isArray(c)?c[1]:c.z;
+      if(Math.hypot(x-cx, z-cz) < need-1e-6) return false;
+    }
+    return true;
+  }
+  function adjustRunnerSpawn(sp, goal, civPositions, speed){
+    const cur=[sp[0], sp[1]];
+    if(runnerSpawnSafe(cur, civPositions, speed)) return cur;
+    const need=runnerMinSpawnDistance(speed);
+    let near=null, nd=Infinity;
+    for(const c of (civPositions||[])){
+      const cx=Array.isArray(c)?c[0]:c.x, cz=Array.isArray(c)?c[1]:c.z;
+      const d=Math.hypot(cur[0]-cx, cur[1]-cz);
+      if(d<nd){ nd=d; near={x:cx,z:cz}; }
+    }
+    let x=cur[0], z=cur[1];
+    if(near){
+      let dx=x-near.x, dz=z-near.z, dl=Math.hypot(dx,dz);
+      if(dl<1e-4){ dx=0; dz=-1; dl=1; }
+      dx/=dl; dz/=dl;
+      x=near.x+dx*(need+0.4); z=near.z+dz*(need+0.4);
+    }
+    x=Math.max(-6, Math.min(6, x)); z=Math.max(-41, Math.min(-23.5, z));
+    if(runnerSpawnSafe([x,z], civPositions, speed)) return [x,z];
+    // Guvenli adaylardan sivillere en uzak olani sec.
+    let best=[cur[0],cur[1]], bestD=-1;
+    for(let ix=-5.2; ix<=5.3; ix+=1.4){
+      for(const zz of [-23.5,-25.5,-27.5,-31,-34.5,-37.5,-40]){
+        if(!runnerSpawnSafe([ix,zz], civPositions, speed)) continue;
+        let md=Infinity;
+        for(const c of (civPositions||[])){
+          const cx=Array.isArray(c)?c[0]:c.x, cz=Array.isArray(c)?c[1]:c.z;
+          md=Math.min(md, Math.hypot(ix-cx, zz-cz));
+        }
+        if(md>bestD){ bestD=md; best=[ix,zz]; }
+      }
+    }
+    return best;
+  }
+  function runnerIndexPick(zs, seed, excludeIdx){
+    const n=(zs&&zs.length)||0; if(!n) return -1;
+    const start=((Number(seed)||0)>>>0)%n;
+    for(let k=0;k<n;k++){
+      const idx=(start+k)%n; const z=zs[idx]||{};
+      if(idx===excludeIdx) continue;
+      if(z.hasHelmet || z.gold || z.type==='zombieChubby') continue;
+      return idx;
+    }
+    return -1;
+  }
   // Gunluk Gorev plani: ayni tarih (YYYYMMDD) herkes icin birebir ayni dizilis/model/varil/ruzgar.
   function dailyPlan(dateStr){
     const seed=dailySeed(dateStr);
@@ -2611,12 +2714,16 @@
     let dailyHelmetIdx=-1;
     if(zs.length){ dailyHelmetIdx=((dailySeed(dateStr)>>>0) % zs.length); zs[dailyHelmetIdx].hasHelmet=true; }
     const helmetCount=(dailyHelmetIdx>=0)?1:0;
+    // Gunluk kosucu zombi: deterministik, kaskli indexten farkli ve Chubby/Altin degil.
+    let dailyRunnerIdx=-1;
+    if(zs.length){ dailyRunnerIdx=runnerIndexPick(zs, seed+17, dailyHelmetIdx); if(dailyRunnerIdx>=0){ zs[dailyRunnerIdx].isRunner=true; zs[dailyRunnerIdx].fast=false; } }
+    const runnerCount=(dailyRunnerIdx>=0)?1:0;
     const ammo=9+Math.floor(rng()*4)+((mode==='explosive')?2:0)+helmetCount;
     return {
       mode:mode, title:'chapter.daily', theme:theme, roof:roof, layout:layout,
       civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:windSpeed, windAngle:windAngle, ammo:ammo,
       pairMode:(mode==='crossroad')?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount,
-      lightning:(theme==='night'), boss:false, dualBoss:false, helmetCount:helmetCount,
+      lightning:(theme==='night'), boss:false, dualBoss:false, helmetCount:helmetCount, runnerCount:runnerCount, runnerIndex:dailyRunnerIdx,
       clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
       mission:{type:'headshots',target:2,label:'mission.headshots2'},
       dailyDate:dateStr
@@ -2628,18 +2735,19 @@
       { mode:'classic',   title:'chapter.firstShot',       theme:'sunset', roof:'center', layout:'standard',  civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.3, ammo:7, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
       { mode:'escort',    title:'chapter.escortEscape',   theme:'sunset', roof:'left',   layout:'escort',    civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieBasic'},{type:'zombieRibcage'}], barrels:0, tubes:0, wind:0.7, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
       { mode:'crossroad', title:'chapter.crossroadRaid',  theme:'night',  roof:'right',  layout:'crossroad', civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm'}], barrels:1, tubes:0, wind:1.3, ammo:8, pairMode:'singlefile', crossingGold:false, lightning:false, mission:{type:'pierce2',target:1,label:'mission.pierce2'} },
-      { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    roof:'center', layout:'explosive', civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage'},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:2, tubes:2, wind:1.6, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'barrel2',target:2,label:'mission.barrel2'} },
-      { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:true, boss:true, mission:{type:'headshots',target:2,label:'mission.headshots2'} }
+      { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    roof:'center', layout:'explosive', civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:2, tubes:2, wind:1.6, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'barrel2',target:2,label:'mission.barrel2'} },
+      { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true}], barrels:1, tubes:0, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:true, boss:true, mission:{type:'headshots',target:2,label:'mission.headshots2'} }
     ];
     if(n<=base.length){
       const p=base[n-1];
-      const zlist=p.zombies.map(z=>({type:z.type,fast:!!z.fast,gold:!!z.gold,hasHelmet:!!z.hasHelmet}));
+      const zlist=p.zombies.map(z=>({type:z.type,fast:!!z.fast,gold:!!z.gold,hasHelmet:!!z.hasHelmet,isRunner:!!z.isRunner}));
       const helmetCount=zlist.filter(z=>z.hasHelmet).length;
+      const runnerCount=zlist.filter(z=>z.isRunner).length;
       return {
         mode:p.mode, title:p.title, theme:p.theme, roof:p.roof, layout:p.layout,
         civ:p.civ.slice(), zombies:zlist,
         barrels:p.barrels, tubes:p.tubes, wind:p.wind, ammo:p.ammo+helmetCount,
-        pairMode:p.pairMode, crossingGold:!!p.crossingGold, lightning:!!p.lightning, boss:!!p.boss, dualBoss:false, helmetCount:helmetCount,
+        pairMode:p.pairMode, crossingGold:!!p.crossingGold, lightning:!!p.lightning, boss:!!p.boss, dualBoss:false, helmetCount:helmetCount, runnerCount:runnerCount,
         mission:Object.assign({},p.mission)
       };
     }
@@ -2647,8 +2755,8 @@
     if(n===6){
       return {
         mode:'escort', title:'chapter.doubleEscort', theme:'sunset', roof:'left', layout:'escort',
-        civ:['sam','lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'}],
-        barrels:0, tubes:0, wind:1.1, ammo:11, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2,
+        civ:['sam','lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'}],
+        barrels:0, tubes:0, wind:1.1, ammo:11, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2, runnerCount:1,
         mission:{type:'headshots',target:2,label:'mission.headshotsNoCiv'}
       };
     }
@@ -2656,8 +2764,8 @@
     if(n===7){
       return {
         mode:'crossroad', title:'chapter.interruptedCrossroad', theme:'night', roof:'right', layout:'crossroad',
-        civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieChubby'}],
-        barrels:1, tubes:1, wind:1.5, ammo:11, pairMode:'singlefile', crossingGold:false, lightning:true, boss:false, dualBoss:false, helmetCount:2,
+        civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',isRunner:true},{type:'zombieChubby'}],
+        barrels:1, tubes:1, wind:1.5, ammo:11, pairMode:'singlefile', crossingGold:false, lightning:true, boss:false, dualBoss:false, helmetCount:2, runnerCount:2,
         mission:{type:'pierce2',target:1,label:'mission.pierce2'}
       };
     }
@@ -2666,8 +2774,8 @@
       const clusters=[];
       return {
         mode:'gold_rush', title:'chapter.goldRaid', theme:'sunset', roof:'high', layout:'standard',
-        civ:['sam'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieRibcage'},{type:'zombieBasic',fast:true},{type:'zombieArm'}],
-        barrels:0, tubes:0, wind:1.0, ammo:11, pairMode:'normal', crossingGold:true, goldCount:3, lightning:false, boss:false, dualBoss:false, helmetCount:1,
+        civ:['sam'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieRibcage',isRunner:true},{type:'zombieBasic',fast:true},{type:'zombieArm'}],
+        barrels:0, tubes:0, wind:1.0, ammo:11, pairMode:'normal', crossingGold:true, goldCount:3, lightning:false, boss:false, dualBoss:false, helmetCount:1, runnerCount:1,
         mission:{type:'gold',target:2,label:'mission.gold2'}
       };
     }
@@ -2677,8 +2785,8 @@
       // ensure pairwise distance > 10
       return {
         mode:'explosive', title:'chapter.bigCorridor', theme:'fog', roof:'center', layout:'explosive',
-        civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieChubby'},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'}],
-        barrels:3, tubes:3, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2,
+        civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieChubby'},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',isRunner:true}],
+        barrels:3, tubes:3, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2, runnerCount:2,
         clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
         mission:{type:'barrel3',target:3,label:'mission.barrel3'}
       };
@@ -2687,8 +2795,8 @@
     if(n===10){
       return {
         mode:'boss', title:'chapter.armoredDuo', theme:'night', roof:'high', layout:'open',
-        civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true}],
-        barrels:1, tubes:0, wind:2.0, ammo:15, pairMode:'normal', crossingGold:false, lightning:true, boss:true, dualBoss:true, helmetCount:1,
+        civ:['sam','shaun'], zombies:[{type:'zombieBasic',isRunner:true},{type:'zombieArm',hasHelmet:true}],
+        barrels:1, tubes:0, wind:2.0, ammo:15, pairMode:'normal', crossingGold:false, lightning:true, boss:true, dualBoss:true, helmetCount:1, runnerCount:1,
         bossHp:7, bossHpMain:7, bossHpGuard:4,
         mission:{type:'headshots',target:2,label:'mission.headshots2'}
       };
@@ -2764,6 +2872,16 @@
       zs[hidx].hasHelmet=true;
     }
     const helmetCount=zs.filter(z=>z.hasHelmet).length;
+    // Kosucu zombi: B11+ deterministik 1-3. Kaskli, Altin, Chubby ve armored HP'li zombilere bindirilmez.
+    const runnerCands=[];
+    for(let i=0;i<zs.length;i++){ if(!zs[i].hasHelmet && !zs[i].gold && zs[i].type!=='zombieChubby' && (zs[i].hp||1)===1) runnerCands.push(i); }
+    const runnerCap=Math.min(3, 1+Math.floor(extra/5));
+    const runnerWant=Math.min(runnerCap, runnerCands.length);
+    for(let k=0;k<runnerWant;k++){
+      const ridx=runnerCands[Math.floor((k+0.5)*runnerCands.length/Math.max(1,runnerWant))];
+      if(zs[ridx] && !zs[ridx].hasHelmet){ zs[ridx].isRunner=true; zs[ridx].fast=false; }
+    }
+    const runnerCount=zs.filter(z=>z.isRunner).length;
     const crossingGold = (!isBoss && mode!=='escort' && (n%3===0)) || has('gold_surge');
     const goldCount = crossingGold ? (has('gold_surge')?3:2) : 0;
     // hazard_row: extra barrel/tube clusters with safe distance.
@@ -2808,7 +2926,7 @@
       mode:mode, title:'chapter.endless', theme:theme, roof:roof, layout:layout,
       civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:wind, ammo:ammo,
       pairMode:mode==='crossroad'?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount, lightning:(theme==='night'),
-      boss:isBoss, dualBoss:isDualBoss, bossHp:bossHpCapped, bossHpMain:bossHpCapped, bossHpGuard:Math.max(3, bossHpCapped-2), helmetCount:helmetCount,
+      boss:isBoss, dualBoss:isDualBoss, bossHp:bossHpCapped, bossHpMain:bossHpCapped, bossHpGuard:Math.max(3, bossHpCapped-2), helmetCount:helmetCount, runnerCount:runnerCount,
       clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
       mutator:mutators.length?mutators[0]:null, mutators:mutators,
       mission:mission
@@ -2936,6 +3054,8 @@
       return {x:Math.max(-5.6,Math.min(5.7,gx)), z:gz};
     }
     const zs=plan.zombies||[];
+    const chapterSwift=!!(plan && Array.isArray(plan.mutators) && plan.mutators.indexOf('swift')>=0);
+    const civPositions=civs.map(c=>[c.position.x, c.position.z]);
     zombieTotal=zs.length + (plan.boss?(plan.dualBoss?2:1):0);
     // Bolum 2+ / Kavsak: bazi zombiler ayni hat uzerinde arkaya arkaya (single-file) yurur.
     chapterPairs=[];
@@ -2945,7 +3065,7 @@
     if(maxPairs>0 && civs.length && zs.length>=2){
       const nc=civs.length;
       function canPair(i){
-        return i+1<zs.length && !pairUsed[i] && !pairUsed[i+1] && (i%nc)===((i+1)%nc) && zs[i].type!=='zombieChubby';
+        return i+1<zs.length && !pairUsed[i] && !pairUsed[i+1] && (i%nc)===((i+1)%nc) && zs[i].type!=='zombieChubby' && !zs[i].isRunner && !zs[i+1].isRunner;
       }
       let made=0;
       for(let i=0;i<zs.length-1 && made<maxPairs;i++){
@@ -3005,21 +3125,33 @@
         }
         if(!sp){ sp=pickSpawn(i); goal=goalFor(civ,i,sp); }
       }
+      const isRunner=!!zdef.isRunner && !zdef.hasHelmet && !zdef.gold;
+      const hp=zdef.type==='zombieChubby'?2:1;
+      const baseNormal=(plan.mode==='escort')?(0.65+Math.random()*0.2):(0.85+Math.random()*0.3);
+      const isFast=!isRunner && !!zdef.fast;
+      const speed=isRunner?runnerSpeedFor(baseNormal, 1.6+Math.random()*0.25, chapterSwift):(isFast?(2.05+Math.random()*0.3):baseNormal);
+      // Kosucu sivil tepki mesafesi: 4.5 sn'den yakin dogmasin.
+      if(isRunner){
+        const safe=adjustRunnerSpawn(sp, goal, civPositions, speed);
+        if(safe[0]!==sp[0] || safe[1]!==sp[1]){
+          sp=[safe[0], safe[1]];
+          if(plan.mode==='escort') goal={x:Math.min(8.5,Math.max(-7.5,sp[0])), z:-15.5};
+          else if(plan.mode!=='gold_rush' && plan.mode!=='crossroad') goal=goalFor(civ,i,sp);
+        }
+      }
       if(!paired) leaderInfo[i]={sp:sp.slice(), goal:{x:goal.x,z:goal.z}, civ:civ};
       else chapterPairs.push({leader:li, follower:i, leaderSpawn:leaderInfo[li].sp.slice(), followerSpawn:sp.slice(), leaderGoal:{x:leaderInfo[li].goal.x,z:leaderInfo[li].goal.z}, followerGoal:{x:goal.x,z:goal.z}});
       const yaw=Math.atan2(goal.x-sp[0], goal.z-sp[1]);
-      const isFast=!!zdef.fast;
-      const hp=zdef.type==='zombieChubby'?2:1;
-      const speed=isFast?(2.05+Math.random()*0.3):(plan.mode==='escort'?(0.65+Math.random()*0.2):(0.85+Math.random()*0.3));
-      const value=zdef.gold?500:(hp>1?300:(isFast?220:180));
-      const w=spawnGltfChar(zdef.type, sp[0], sp[1], {role:'enemy', fast:isFast, gold:!!zdef.gold, hp:hp, speed:speed, value:value, civ:civ, yaw:yaw, goalX:goal.x, goalZ:goal.z, hasHelmet:!!zdef.hasHelmet && !zdef.gold});
+      const value=isRunner?220:(zdef.gold?500:(hp>1?300:(isFast?220:180)));
+      const w=spawnGltfChar(zdef.type, sp[0], sp[1], {role:'enemy', fast:isFast, runner:isRunner, gold:!!zdef.gold, hp:hp, speed:speed, value:value, civ:civ, yaw:yaw, goalX:goal.x, goalZ:goal.z, hasHelmet:!!zdef.hasHelmet && !zdef.gold});
       if(!w){
         console.warn('Zombi modeli yok, prosedurel yedek:', zdef.type);
         const f=makeEnemy(sp[0],0,sp[1],false);
-        f.userData.civ=civ; f.userData.walkSpeed=speed; f.userData.hp=hp; f.userData.maxHp=hp; f.userData.stunT=0; f.userData.flashT=0; f.userData.goalX=goal.x; f.userData.goalZ=goal.z;
+        f.userData.civ=civ; f.userData.walkSpeed=speed; f.userData.hp=hp; f.userData.maxHp=hp; f.userData.stunT=0; f.userData.flashT=0; f.userData.goalX=goal.x; f.userData.goalZ=goal.z; f.userData.isRunner=isRunner;
         f.rotation.y=yaw;
-        if(zdef.hasHelmet && !zdef.gold) attachHelmet(f);
+        if(zdef.hasHelmet && !zdef.gold && !isRunner) attachHelmet(f);
       }
+      if(isRunner) sfxRunnerAlert();
     }
     if(chapterPairs.length) console.log('CHAPTER PAIRS:', JSON.stringify(chapterPairs));
     // BOSS: DEV CHUBBY (1.55x buyukluk, 5 HP, kirmizi-siyah zirh + parlak kirmizi vizor/halka).
@@ -3074,7 +3206,7 @@
     if(wantTubes>0){
       const cands=targets.filter(t=>{
         const u=t.userData;
-        if(!u || u.type!=='enemy' || u.hit || u.name==='zombieChubby' || u.gold || u.tube || u.bonus || u.boss || u.hasHelmet) return false;
+        if(!u || u.type!=='enemy' || u.hit || u.name==='zombieChubby' || u.gold || u.tube || u.bonus || u.boss || u.hasHelmet || u.isRunner) return false;
         for(let k=0;k<civs.length;k++){
           if(Math.hypot(t.position.x-civs[k].position.x, t.position.z-civs[k].position.z)<7.0) return false;
         }
@@ -4004,6 +4136,7 @@
           result: hit?(hit.part||'BODY'):'MISS',
           model: target?(tu.name||tu.type||'target'):'-',
           helmet: tu.hasHelmet?'ON':(tu.helmetBroken?(tu.helmetPierced?'PIERCED':'BROKEN'):'-'),
+          runner: tu.isRunner?'YES':'NO',
           rayHeadDist: rayHeadDist,
           headR: hs?hs.radius:null,
           headY: hs?hs.center.y:null,
@@ -4550,6 +4683,7 @@
         if(!(opts && opts.fromBulletCam)){ triggerHitStop(HITSTOP_MS); triggerShake(0.025,0.08); }
       }
       if(isHeadshot && u.gold){ goldKilledCount++; goldKilledChapter=true; }
+      if(u.isRunner){ gained+=75; showPopup(t('popup.runner')+' +75', center.clone().add(new THREE.Vector3(0,0.95,0)), '#ff9f1c'); }
       burst(center, 0xff3333, 14);
       burst(center, 0x333333, 8);
       // Patlayici Uc karti: her 3. (Sv.2: her 2.) atista 3.2m mini patlama, sivillere zarar vermez.
@@ -4880,6 +5014,7 @@
         u2.stunT=0;
         spawnRagdoll(t2, t2.position.clone().add(new THREE.Vector3(0,1,0)), false, {explosion:true, origin:center.clone()});
         score+=Math.round((u2.value||180)*0.75);
+        if(u2.isRunner){ score+=75; showPopup(t('popup.runner')+' +75', t2.position.clone().add(new THREE.Vector3(0,1.2,0)), '#ff9f1c'); }
         checkLastSecondBonus(t2.position.clone());
         burst(t2.position.clone().add(new THREE.Vector3(0,1,0)), 0xffd700, 10);
       }
@@ -4914,6 +5049,7 @@
         killed++; scoreGain+=u.value;
         checkLastSecondBonus(ep.clone());
         showPopup('+'+u.value, hp, '#ffaa33');
+        if(u.isRunner){ scoreGain+=75; showPopup(t('popup.runner')+' +75', hp, '#ff9f1c'); }
         burst(hp, 0xff6600, 8);
       } else if(u.type==='barrel'){
         u.hit=true; t.visible=false; scoreGain+=u.value||120;
@@ -5172,6 +5308,18 @@
         if(d.flashT<=0) restoreZombieFlash(d);
       }
       if(d.civGrabLock>0) d.civGrabLock=Math.max(0,d.civGrabLock-dt);
+      if(d.isRunner){
+        const rph=(d.phase||0);
+        const rp=0.5+0.5*Math.sin(t*14+rph);
+        if(d.runnerRingMat) d.runnerRingMat.opacity=0.42+0.4*rp;
+        if(d.runnerRing && d.runnerRingScale) d.runnerRing.scale.setScalar(d.runnerRingScale*(1.14+0.14*rp));
+        if(d.ringMat) d.ringMat.opacity=0.75+0.25*(1-rp);
+        if(d.runnerBand && d.runnerBand.material) d.runnerBand.material.color.setHex(rp>0.5?0xffc04d:0xff8a1f);
+        if(!d.dead && !d.hit && d.stunT<=0 && zDt>0){
+          d.dustCd=(d.dustCd||0)-zDt;
+          if(d.dustCd<=0){ d.dustCd=0.16; spawnRunnerDust(tg.position.x, tg.position.z); }
+        }
+      }
       if(d.dead){
         d.deathT+=dt;
         if(d.deathT>0.1) tg.visible=false;
@@ -5617,7 +5765,7 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: helmet-zombie-v11\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
+        debugStripEl.textContent='BUILD: runner-zombie-v12\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
