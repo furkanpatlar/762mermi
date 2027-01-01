@@ -458,6 +458,7 @@
   }
   const ROOF_Y=9.0;
   const DEBUG_HITBOX=(typeof location!=='undefined' && /[?&]debugHitbox=1(?:&|$)/.test(location.search||''));
+  const DEBUG_ENV=(function(){ try{ const m=/[?&]debugEnv=([a-z_]+)/i.exec((typeof location!=='undefined' && location.search)||''); return m?String(m[1]).toLowerCase():''; }catch(e){ return ''; } })();
   // ?debugHitbox=1: ilk runtime hatasini (mesaj + satir) teshis seridinde gosterir.
   window._runtimeErr='';
   function setRuntimeErr(e, where){
@@ -493,6 +494,20 @@
   let BASE_PITCH=Math.atan2(1.0-(ROOF_Y+2.2), 26.85);
   let BASE_YAW=0;
   let currentTheme='sunset', currentLayout='standard', currentRoofAngle='center';
+  let currentEnv='city';
+  const BRIDGE_ENV='foggy_bridge';
+  const BRIDGE_HALF_WIDTH=6.4;      // korkuluk disi/ici tasiyici yari genislik
+  const BRIDGE_SAFE_HALF=5.7;       // dogus/varil/sivil icin guvenli ic sinir (korkuluk - margin)
+  const BRIDGE_Z_MIN=-40.5, BRIDGE_Z_MAX=-23.0;
+  function envSpawnBounds(env){
+    return env===BRIDGE_ENV ? { xMin:-BRIDGE_SAFE_HALF, xMax:BRIDGE_SAFE_HALF, zMin:BRIDGE_Z_MIN, zMax:BRIDGE_Z_MAX } : null;
+  }
+  function clampSpawnToEnv(sp, env){
+    if(!sp) return sp;
+    const b=envSpawnBounds(env);
+    if(!b) return [sp[0], sp[1]];
+    return [ Math.max(b.xMin, Math.min(b.xMax, sp[0])), Math.max(b.zMin, Math.min(b.zMax, sp[1])) ];
+  }
   let currentModeType='classic', currentLightning=false, lightningTimer=6, lightningFlashT=0;
   let escortCiv=null, escortStartX=-10.0, escortGoalX=9.2, escortEvacuated=false;
   let bossEntity=null, shotCounter=0, shieldsLeft=0, winBannerSuffix='';
@@ -650,7 +665,9 @@
     center:{ pos:[0, ROOF_Y+2.2, 2.85], look:[0, 1.0, -24.0], label:'Center Roof' },
     left:{   pos:[-8.5, ROOF_Y+2.2, 0.5], look:[0, 1.0, -24.0], label:'Left Roof' },
     right:{  pos:[8.5, ROOF_Y+2.2, 0.5],  look:[0, 1.0, -24.0], label:'Right Roof' },
-    high:{   pos:[0, ROOF_Y+3.4, 2.85],   look:[0, 1.0, -24.0], label:'High Roof' }
+    high:{   pos:[0, ROOF_Y+3.4, 2.85],   look:[0, 1.0, -24.0], label:'High Roof' },
+    // Sisli Kopru: hafif yuksek ve capraz gozlem acisi; korkuluklar kafalari kapatmaz, Z'de sirali hedefler ayrilir.
+    bridge:{ pos:[3.0, ROOF_Y+3.2, 2.85], look:[-0.3, 0.9, -25.5], label:'Foggy Bridge' }
   };
 
   // lighting (warm golden hour, low cost)
@@ -659,16 +676,24 @@
   const sun=new THREE.DirectionalLight(0xffb066,1.15); sun.position.set(42,30,26); scene.add(sun);
   const warm=new THREE.PointLight(0xff9a55,0.45,90); warm.position.set(0,6,-15); scene.add(warm);
 
+  // Ortam gruplari: sehir dekoru ve prosedurel Sisli Kopru ayri gruplarda tutulur.
+  // Boylece bolum ortami degisirken tek tek nesne gizlemek yerine grup gorunurlugu yeterli olur.
+  const cityGroup=new THREE.Group();
+  scene.add(cityGroup);
+  const bridgeGroup=new THREE.Group();
+  bridgeGroup.visible=false;
+  scene.add(bridgeGroup);
+
   // alcak gunes diski (ufukta, sis etkisiz)
   const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(15,24),new THREE.MeshBasicMaterial({color:0xffd28a,fog:false,depthWrite:false,transparent:true,opacity:0.92}));
-  sunDisc.position.set(-38,15,-215); scene.add(sunDisc);
+  sunDisc.position.set(-38,15,-215); cityGroup.add(sunDisc);
 
   // ground: koyu toprak taban + asfalt oyun alani + kaldirimlar + kuru cim
   const groundMat=new THREE.MeshLambertMaterial({color:0x33261f});
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);
-  ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.09,-80); scene.add(ground);
+  ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.09,-80); cityGroup.add(ground);
   const playfield=new THREE.Mesh(new THREE.PlaneGeometry(30,76),new THREE.MeshLambertMaterial({color:0x232327}));
-  playfield.rotation.x=-Math.PI/2; playfield.position.set(1,-0.06,-28); scene.add(playfield);
+  playfield.rotation.x=-Math.PI/2; playfield.position.set(1,-0.06,-28); cityGroup.add(playfield);
   // Gizli sniper konumu: bina cati/teras mevzisi (temaya gore orta/sol/sag/yuksek aci).
   const roofGroup=new THREE.Group();
   scene.add(roofGroup);
@@ -687,7 +712,7 @@
   const roofEnvProps=[];
   function gBox(x,y,z,w,h,d,color){
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
-    m.position.set(x,y,z); scene.add(m); return m;
+    m.position.set(x,y,z); cityGroup.add(m); return m;
   }
   // yan kaldirimlar (zeminden 12 cm yuksek)
   gBox(-16.5,0.02,-55,5,0.16,130,0x8d8174);
@@ -696,20 +721,20 @@
   gBox(14.08,0.03,-55,0.16,0.18,130,0x9e9386);
   // kaldirim disi kuru cim / toprak
   const grassMat=new THREE.MeshLambertMaterial({color:0x54502e});
-  const grassL=new THREE.Mesh(new THREE.PlaneGeometry(46,150),grassMat); grassL.rotation.x=-Math.PI/2; grassL.position.set(-42,-0.085,-55); scene.add(grassL);
-  const grassR=new THREE.Mesh(new THREE.PlaneGeometry(46,150),grassMat); grassR.rotation.x=-Math.PI/2; grassR.position.set(42,-0.085,-55); scene.add(grassR);
+  const grassL=new THREE.Mesh(new THREE.PlaneGeometry(46,150),grassMat); grassL.rotation.x=-Math.PI/2; grassL.position.set(-42,-0.085,-55); cityGroup.add(grassL);
+  const grassR=new THREE.Mesh(new THREE.PlaneGeometry(46,150),grassMat); grassR.rotation.x=-Math.PI/2; grassR.position.set(42,-0.085,-55); cityGroup.add(grassR);
 
   // binalar: sicak koyu siluetler + isikli pencereler
   const bColors=[0x4a3b3a,0x3a3440,0x54423a,0x2f2a36];
   function addBuilding(x,z,w,h,d,color){
     const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
-    b.position.set(x,h/2,z); scene.add(b);
+    b.position.set(x,h/2,z); cityGroup.add(b);
     const cols=Math.min(4,Math.max(2,Math.floor(w/3.2))), rows=Math.min(4,Math.max(2,Math.floor(h/3.4)));
     for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
       if(Math.random()<0.4) continue;
       const win=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.3),new THREE.MeshBasicMaterial({color:Math.random()>0.45?0xffc45e:0x8fb6ff}));
       win.position.set(x-w/2+w*(c+0.5)/cols, 2.2+r*3.2, z+d/2+0.06);
-      scene.add(win);
+      cityGroup.add(win);
     }
   }
   // sokak koridoru: sol ve sag sira binalar
@@ -725,7 +750,7 @@
   for(let i=0;i<16;i++){
     const w=10+Math.random()*12, h=24+Math.random()*36;
     const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*0.7),new THREE.MeshLambertMaterial({color:0x3b2a3c}));
-    b.position.set(-135+i*18, h/2, -170-Math.random()*30); scene.add(b);
+    b.position.set(-135+i*18, h/2, -170-Math.random()*30); cityGroup.add(b);
   }
 
   // animated environment (yumusak bulutlar, uzak yatay trafik, pervaneli drone, vinc, bayraklar)
@@ -745,7 +770,7 @@
   for(let i=0;i<7;i++){
     const c=new THREE.Mesh(new THREE.PlaneGeometry(46+Math.random()*30,18+Math.random()*10),new THREE.MeshBasicMaterial({map:cloudTex,transparent:true,opacity:0.55,depthWrite:false,fog:false}));
     c.position.set((Math.random()-0.5)*280, 44+Math.random()*26, -150-Math.random()*90);
-    scene.add(c); clouds.push(c);
+    cityGroup.add(c); clouds.push(c);
   }
   // uzak kavsakta yatay kayan araclar (z = -56)
   const cars=[];
@@ -755,25 +780,25 @@
     const bodyM=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.8,1.6),new THREE.MeshLambertMaterial({color:carCols[i]})); bodyM.position.y=0.55; car.add(bodyM);
     const cabM=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.6,1.4),new THREE.MeshLambertMaterial({color:0x1d1f24})); cabM.position.set(-0.2,1.2,0); car.add(cabM);
     car.position.set(-70+i*30, 0, -56-(i%3)*2.4);
-    scene.add(car);
+    cityGroup.add(car);
     cars.push({mesh:car,speed:5+Math.random()*4,dir:(i%2===0)?1:-1});
   }
   const drone=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.2,0.6),new THREE.MeshLambertMaterial({color:0x111827}));
   const droneProp=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.05,8),new THREE.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:0.6}));
   droneProp.rotation.x=Math.PI/2; drone.add(droneProp);
-  scene.add(drone);
+  cityGroup.add(drone);
   const crane=new THREE.Group();
   const cranePole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,12,8),new THREE.MeshLambertMaterial({color:0xfbbf24})); cranePole.position.y=6; crane.add(cranePole);
   const craneArm=new THREE.Mesh(new THREE.BoxGeometry(14,0.25,0.25),new THREE.MeshLambertMaterial({color:0xfbbf24})); craneArm.position.set(7,12,0); crane.add(craneArm);
-  crane.position.set(18,0,-72); scene.add(crane);
+  crane.position.set(18,0,-72); cityGroup.add(crane);
   const flags=[];
   for(let i=0;i<4;i++){
     const fx=(i%2===0?-1:1)*17;
     const fz=-18-i*9;
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,4,6),new THREE.MeshLambertMaterial({color:0x6b7280}));
-    pole.position.set(fx,2.1,fz); scene.add(pole);
+    pole.position.set(fx,2.1,fz); cityGroup.add(pole);
     const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.0),new THREE.MeshBasicMaterial({color:[0xef4444,0x3b82f6,0x10b981,0xfbbf24][i],side:THREE.DoubleSide}));
-    flag.position.set(fx+(fx<0?0.85:-0.85),3.3,fz); scene.add(flag); flags.push(flag);
+    flag.position.set(fx+(fx<0?0.85:-0.85),3.3,fz); cityGroup.add(flag); flags.push(flag);
   }
 
   // muzzle flash (shown at the sniper muzzle for a few frames)
@@ -904,8 +929,9 @@
       const btnPlay=document.getElementById('btnPlay');
       if(btnPlay){
         const dbgCh=((typeof location!=='undefined') && /[?&]debugChapter=(\d+)/.exec(location.search||''));
+        const dbgBridge=(DEBUG_ENV==='bridge');
         const bc=parseInt((localStorage.getItem('762mermi_best_chapter')||'0'),10)||0;
-        btnPlay.textContent=dbgCh ? t('menu.test',{n:(parseInt(dbgCh[1],10)||1)}) : (bc>=1 ? t('menu.continue',{n:bc+1}) : t('menu.play'));
+        btnPlay.textContent=(dbgCh||dbgBridge) ? t('menu.test',{n:(dbgCh?(parseInt(dbgCh[1],10)||1):9)}) : (bc>=1 ? t('menu.continue',{n:bc+1}) : t('menu.play'));
       }
       const btnFresh=document.getElementById('btnFresh'); if(btnFresh) btnFresh.textContent=t('menu.fresh');
       const btnShareMenu=document.getElementById('btnShareMenu'); if(btnShareMenu) btnShareMenu.textContent=t('menu.share');
@@ -1039,7 +1065,7 @@
       'boss.dual':'İKİLİ BOSS · {a}/{b}  {c}/{d}', 'escort.progress':'TAHLİYE {a}/{b}',
       'popup.armorCrit':'ZIRH KRİTİK -{dmg} ({hp}/{max})', 'popup.armor':'ZIRH -{dmg} ({hp}/{max})', 'popup.bossDown':'BOSS İNDİ! +1000', 'popup.plusAmmo':'+1 MERMİ', 'popup.goldZombie':'ALTIN ZOMBİ! +{n}', 'popup.miniExplosion':'MİNİ PATLAMA!', 'popup.unlocked':'AÇILDI!',
       'end.civHalfEscaped':'SİVİL 1/2 KAÇTI!', 'end.civEscaped':'SİVİL KAÇTI!', 'end.civsEscaped':'SİVİLLER KAÇTI!', 'end.civCaptured':'Sivil yakalandı!', 'end.civShot':'Sivili vurdun!', 'end.ammoOut':'Mermi bitti!',
-      'chapter.firstShot':'İLK NİŞAN', 'chapter.escortEscape':'ESKORT KAÇIŞI', 'chapter.crossroadRaid':'KAVŞAK BASKINI', 'chapter.goldRaid':'ALTIN BASKIN', 'chapter.explosiveLine':'PATLAMA HATTI', 'chapter.armoredBoss':'ZIRHLI DEV BOSS', 'chapter.doubleEscort':'ÇİFT ESKORT', 'chapter.interruptedCrossroad':'KESİNTİLİ KAVŞAK', 'chapter.bigCorridor':'BÜYÜK KORİDOR', 'chapter.armoredDuo':'ZIRHLI İKİLİ', 'chapter.endless':'BÖLÜM {n}',
+      'chapter.firstShot':'İLK NİŞAN', 'chapter.escortEscape':'ESKORT KAÇIŞI', 'chapter.crossroadRaid':'KAVŞAK BASKINI', 'chapter.goldRaid':'ALTIN BASKIN', 'chapter.explosiveLine':'PATLAMA HATTI', 'chapter.armoredBoss':'ZIRHLI DEV BOSS', 'chapter.doubleEscort':'ÇİFT ESKORT', 'chapter.interruptedCrossroad':'KESİNTİLİ KAVŞAK', 'chapter.bigCorridor':'BÜYÜK KORİDOR', 'chapter.foggyBridge':'SİSLİ KÖPRÜ', 'env.foggyBridge':'Sisli Köprü', 'env.foggyBridgeShort':'🌫 SİSLİ KÖPRÜ', 'chapter.armoredDuo':'ZIRHLI İKİLİ', 'chapter.endless':'BÖLÜM {n}',
       'mission.headshots2':'2 Headshot', 'mission.headshotsNoCiv':'2 Headshot veya sivilsiz hasar', 'mission.pierce2':'Delici x2 yap', 'mission.gold2':'2 Altın zombi vur', 'mission.barrel2':'Varille 2 zombi', 'mission.barrel3':'Varille 3 zombi',
       'upg.explosive.name':'Patlayıcı Uç', 'upg.explosive.desc1':'Her 3. atışta 3.2m mini patlama (sivil güvenli)', 'upg.explosive.desc2':'Her 2. atışta 3.2m mini patlama (sivil güvenli)',
       'upg.fastPierce.name':'Hızlı Delici', 'upg.fastPierce.desc1':'Delici 1 vuruşta dolar, 4 zombi deler', 'upg.fastPierce.desc2':'5 zombi deler + x1.25 delici puanı',
@@ -1103,7 +1129,7 @@
       'boss.dual':'DUAL BOSS · {a}/{b}  {c}/{d}', 'escort.progress':'EVAC {a}/{b}',
       'popup.armorCrit':'ARMOR CRIT -{dmg} ({hp}/{max})', 'popup.armor':'ARMOR -{dmg} ({hp}/{max})', 'popup.bossDown':'BOSS DOWN! +1000', 'popup.plusAmmo':'+1 AMMO', 'popup.goldZombie':'GOLD ZOMBIE! +{n}', 'popup.miniExplosion':'MINI EXPLOSION!', 'popup.unlocked':'UNLOCKED!',
       'end.civHalfEscaped':'CIVILIAN 1/2 ESCAPED!', 'end.civEscaped':'CIVILIAN ESCAPED!', 'end.civsEscaped':'CIVILIANS ESCAPED!', 'end.civCaptured':'Civilian captured!', 'end.civShot':'Civilian shot!', 'end.ammoOut':'Out of ammo!',
-      'chapter.firstShot':'FIRST SHOT', 'chapter.escortEscape':'ESCORT ESCAPE', 'chapter.crossroadRaid':'CROSSROAD RAID', 'chapter.goldRaid':'GOLD RAID', 'chapter.explosiveLine':'EXPLOSIVE LANE', 'chapter.armoredBoss':'ARMORED BOSS', 'chapter.doubleEscort':'DOUBLE ESCORT', 'chapter.interruptedCrossroad':'INTERRUPTED CROSSROAD', 'chapter.bigCorridor':'BIG CORRIDOR', 'chapter.armoredDuo':'ARMORED DUO', 'chapter.endless':'CHAPTER {n}',
+      'chapter.firstShot':'FIRST SHOT', 'chapter.escortEscape':'ESCORT ESCAPE', 'chapter.crossroadRaid':'CROSSROAD RAID', 'chapter.goldRaid':'GOLD RAID', 'chapter.explosiveLine':'EXPLOSIVE LANE', 'chapter.armoredBoss':'ARMORED BOSS', 'chapter.doubleEscort':'DOUBLE ESCORT', 'chapter.interruptedCrossroad':'INTERRUPTED CROSSROAD', 'chapter.bigCorridor':'BIG CORRIDOR', 'chapter.foggyBridge':'FOGGY BRIDGE', 'env.foggyBridge':'Foggy Bridge', 'env.foggyBridgeShort':'🌫 FOGGY BRIDGE', 'chapter.armoredDuo':'ARMORED DUO', 'chapter.endless':'CHAPTER {n}',
       'mission.headshots2':'2 Headshots', 'mission.headshotsNoCiv':'2 Headshots or no civilian damage', 'mission.pierce2':'Pierce x2', 'mission.gold2':'Shoot 2 gold zombies', 'mission.barrel2':'2 zombies with barrel', 'mission.barrel3':'3 zombies with barrel',
       'upg.explosive.name':'Explosive Rounds', 'upg.explosive.desc1':'Every 3rd shot: 3.2m mini blast (civilians safe)', 'upg.explosive.desc2':'Every 2nd shot: 3.2m mini blast (civilians safe)',
       'upg.fastPierce.name':'Fast Pierce', 'upg.fastPierce.desc1':'Pierce charges in 1 hit, pierces 4 zombies', 'upg.fastPierce.desc2':'Pierces 5 zombies + x1.25 pierce score',
@@ -1282,9 +1308,10 @@
     if(bestScoreEl) bestScoreEl.textContent=bs;
     const nextChapter=Math.max(1,bc+1);
     const dbgCh=(typeof location!=='undefined' && /[?&]debugChapter=(\d+)/.exec(location.search||''));
-    const startCh=dbgCh?Math.max(1,parseInt(dbgCh[1],10)||1):nextChapter;
+    const dbgBridge=(DEBUG_ENV==='bridge');
+    const startCh=(dbgCh||dbgBridge)?Math.max(1,dbgCh?(parseInt(dbgCh[1],10)||1):9):nextChapter;
     if(btnPlayEl){
-      btnPlayEl.textContent=dbgCh?t('menu.test',{n:startCh}):(bc>=1?t('menu.continue',{n:nextChapter}):t('menu.play'));
+      btnPlayEl.textContent=(dbgCh||dbgBridge)?t('menu.test',{n:startCh}):(bc>=1?t('menu.continue',{n:nextChapter}):t('menu.play'));
       btnPlayEl.dataset.chapter=String(startCh);
     }
     if(btnFreshEl){ if(bc>=1) btnFreshEl.classList.remove('hidden'); else btnFreshEl.classList.add('hidden'); }
@@ -1536,6 +1563,10 @@
       if(btnDailyEl) btnDailyEl.disabled=false;
       refreshBests();
       console.log('ASSETS READY:', loadDone+'/'+LOAD_TOTAL);
+      // ?debugEnv=bridge: hazir olur olmaz Sisli Kopru sahnesini ac (B9).
+      if(DEBUG_ENV==='bridge' && window._mode==='menu'){
+        setTimeout(function(){ try{ startChapter(9); }catch(e){ setRuntimeErr(e,'debugEnv'); } }, 60);
+      }
     }
   }
   function markLoadedTimes(n){ for(let i=0;i<n;i++) markLoaded(); }
@@ -2090,7 +2121,7 @@
     ]
   };
   const dynamicEnvGroup=new THREE.Group();
-  scene.add(dynamicEnvGroup);
+  cityGroup.add(dynamicEnvGroup);
   // Escort tahliye noktasi: yesil isildayan nabizli halka + dikey beacon.
   const evacBeacon=new THREE.Group();
   const evacRingMat=new THREE.MeshBasicMaterial({color:0x22ff99,transparent:true,opacity:0.85,side:THREE.DoubleSide,depthWrite:false});
@@ -2102,6 +2133,103 @@
   evacBeacon.position.set(10.0,0,-15.5);
   evacBeacon.visible=false;
   scene.add(evacBeacon);
+  // Prosedurel Sisli Kopru sahnesi (0 KB dis dosya): alcak poligon, agir isik/golge yok.
+  function buildFoggyBridge(){
+    if(bridgeGroup.userData && bridgeGroup.userData.built) return;
+    bridgeGroup.userData=bridgeGroup.userData||{}; bridgeGroup.userData.built=true;
+    function bmat(color){ return new THREE.MeshLambertMaterial({color:color}); }
+    const asphalt=bmat(0x2a2f36), concrete=bmat(0x7c858e), concreteDark=bmat(0x565f69), steel=bmat(0x39414b), towerMat=bmat(0x46515d), stripeMat=bmat(0xc9b36b);
+    const lampMat=new THREE.MeshBasicMaterial({color:0xffc27a});
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(13.6,0.3,150),asphalt); deck.position.set(0,-0.16,-62); bridgeGroup.add(deck);
+    [-1,1].forEach(function(s){
+      const sw=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.18,150),concreteDark); sw.position.set(s*6.55,0.03,-62); bridgeGroup.add(sw);
+      const base=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.52,150),concrete); base.position.set(s*6.98,0.26,-62); bridgeGroup.add(base);
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.08,150),steel); rail.position.set(s*6.98,0.86,-62); bridgeGroup.add(rail);
+    });
+    // Orta kesik seritler (InstancedMesh: tek cizim cagrisi).
+    const dashGeo=new THREE.BoxGeometry(0.18,0.02,2.6);
+    const dashCount=24;
+    const dashes=new THREE.InstancedMesh(dashGeo,stripeMat,dashCount);
+    const dummy=new THREE.Object3D();
+    for(let i=0;i<dashCount;i++){
+      dummy.position.set(0,0.012,2-i*5.8); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); dashes.setMatrixAt(i,dummy.matrix);
+    }
+    dashes.instanceMatrix.needsUpdate=true; bridgeGroup.add(dashes);
+    // Korkuluk dikmeleri (InstancedMesh).
+    const postGeo=new THREE.BoxGeometry(0.16,0.86,0.16);
+    const postCount=34;
+    const posts=new THREE.InstancedMesh(postGeo,steel,postCount);
+    for(let i=0;i<postCount;i++){
+      const s=i<postCount/2?-1:1; const k=i%(postCount/2);
+      dummy.position.set(s*6.98,0.43,-2-k*8); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); posts.setMatrixAt(i,dummy.matrix);
+    }
+    posts.instanceMatrix.needsUpdate=true; bridgeGroup.add(posts);
+    // Yan serit cizgileri (ince).
+    [-1,1].forEach(function(s){
+      const ln=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.02,150),stripeMat); ln.position.set(s*5.85,0.011,-62); bridgeGroup.add(ln);
+    });
+    // Kopru lambalari: sadece emissive gorunum, yeni PointLight yok.
+    for(let i=0;i<5;i++){
+      const s=(i%2===0)?-1:1; const z=-14-i*24;
+      const g=new THREE.Group();
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,5.2,6),steel); pole.position.y=2.6; g.add(pole);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.08,0.08),steel); arm.position.set(-s*0.5,5.15,0); g.add(arm);
+      const head=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.14,0.3),lampMat); head.position.set(-s*0.95,5.02,0); g.add(head);
+      g.position.set(s*6.1,0,z); bridgeGroup.add(g);
+    }
+    // Arka planda 2 asma kopru kulesi + aski kablolari.
+    for(let ti=0; ti<2; ti++){
+      const tz=ti===0?-62:-112;
+      [-1,1].forEach(function(s){
+        const col=new THREE.Mesh(new THREE.BoxGeometry(1.2,34,1.2),towerMat); col.position.set(s*8.1,11,tz); bridgeGroup.add(col);
+      });
+      for(const cy of [20,27]){
+        const beam=new THREE.Mesh(new THREE.BoxGeometry(17.4,0.9,0.9),towerMat); beam.position.set(0,cy,tz); bridgeGroup.add(beam);
+      }
+    }
+    // Ana aski kablosu (her iki yan) + ince dikey askilar (Line/LineSegments, hafif).
+    const cableMat=new THREE.LineBasicMaterial({color:0x59636f});
+    [-1,1].forEach(function(s){
+      const pts=[];
+      const anchors=[[4,1.0],[-30,9.0],[-62,28.0],[-87,13.0],[-112,28.0],[-124,9.0],[-138,1.0]];
+      for(let k=0;k<anchors.length-1;k++){
+        const a=anchors[k], b=anchors[k+1];
+        for(let j=0;j<8;j++){
+          const u=j/8;
+          const z=a[0]+(b[0]-a[0])*u;
+          const y=a[1]+(b[1]-a[1])*u - Math.sin(Math.PI*u)*(k%2===0?2.2:1.2);
+          pts.push(new THREE.Vector3(s*8.1,y,z));
+        }
+      }
+      pts.push(new THREE.Vector3(s*8.1,1.0,-138));
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),cableMat); line.frustumCulled=false; bridgeGroup.add(line);
+      const segs=[];
+      for(const z of [-36,-42,-48,-54,-66,-70,-76,-82,-92,-98,-104,-108,-118,-124]){
+        let y=16+Math.abs(z+87)*0.45;
+        y=Math.min(26, Math.max(8, y));
+        segs.push(new THREE.Vector3(s*8.1,y,z), new THREE.Vector3(s*8.1,0.9,z));
+      }
+      const hangers=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs),cableMat); hangers.frustumCulled=false; bridgeGroup.add(hangers);
+    });
+    // Koyu nehir seridi ve kopru ayaklari.
+    const river=new THREE.Mesh(new THREE.PlaneGeometry(90,220),bmat(0x1b2b39));
+    river.rotation.x=-Math.PI/2; river.position.set(0,-6,-62); bridgeGroup.add(river);
+    for(const pz of [-32,-74,-116]){
+      const pier=new THREE.Mesh(new THREE.BoxGeometry(11.2,6.2,2.4),concreteDark); pier.position.set(0,-3.15,pz); bridgeGroup.add(pier);
+    }
+    // Cok hafif alcak sis bantlari: oynanabilir alanin (z >= -45) cok gerisinde, depthWrite kapali.
+    const fogBandMat1=new THREE.MeshBasicMaterial({color:0xd4dee8,transparent:true,opacity:0.14,depthWrite:false,fog:false});
+    const fogBand1=new THREE.Mesh(new THREE.PlaneGeometry(40,8),fogBandMat1); fogBand1.position.set(0,5.0,-98); fogBand1.renderOrder=2; fogBand1.frustumCulled=false; bridgeGroup.add(fogBand1);
+    const fogBandMat2=new THREE.MeshBasicMaterial({color:0xcfd9e2,transparent:true,opacity:0.10,depthWrite:false,fog:false});
+    const fogBand2=new THREE.Mesh(new THREE.PlaneGeometry(54,10),fogBandMat2); fogBand2.position.set(0,4.2,-128); fogBand2.renderOrder=2; fogBand2.frustumCulled=false; bridgeGroup.add(fogBand2);
+    // Dekor/sis mesh'leri asla hedef veya raycast nesnesi olmaz.
+    bridgeGroup.traverse(function(o){
+      o.userData=o.userData||{}; o.userData.bridgeDecor=true;
+      o.raycast=function(){};
+    });
+    bridgeGroup.userData.env=BRIDGE_ENV;
+  }
+  buildFoggyBridge();
   const nightGlows=[];
   function makeLampGlowTex(){
     const c=document.createElement('canvas'); c.width=64; c.height=64;
@@ -2120,7 +2248,7 @@
     sp.scale.set(4.5,4.5,1);
     sp.position.set(pl[1]+(pl[1]<0?1.3:-1.3), 6.2, pl[3]);
     sp.visible=false;
-    scene.add(sp);
+    cityGroup.add(sp);
     nightGlows.push(sp);
   });
   const _skyTexCache={};
@@ -2130,6 +2258,8 @@
     const g=c.getContext('2d').createLinearGradient(0,0,0,256);
     if(theme==='night'){
       g.addColorStop(0,'#060a18'); g.addColorStop(0.35,'#0e1733'); g.addColorStop(0.68,'#182548'); g.addColorStop(1,'#293b63');
+    } else if(theme==='bridge'){
+      g.addColorStop(0,'#4a5a6b'); g.addColorStop(0.36,'#6f8194'); g.addColorStop(0.72,'#9fb0c0'); g.addColorStop(1,'#cfd9e2');
     } else if(theme==='fog'){
       g.addColorStop(0,'#5d6e82'); g.addColorStop(0.38,'#8596a8'); g.addColorStop(0.72,'#b3c0cc'); g.addColorStop(1,'#d8e0e7');
     } else {
@@ -2140,11 +2270,31 @@
     _skyTexCache[theme]=tex;
     return tex;
   }
-  function applyAtmosphere(theme){
+  function applyEnvironment(env){
+    const isBridge=(env===BRIDGE_ENV);
+    currentEnv=isBridge?BRIDGE_ENV:'city';
+    if(cityGroup) cityGroup.visible=!isBridge;
+    if(bridgeGroup) bridgeGroup.visible=isBridge;
+    return currentEnv;
+  }
+  function applyAtmosphere(theme, env){
     currentTheme=theme||'sunset';
-    scene.background=getSkyTex(currentTheme);
+    const isBridge=(applyEnvironment(env||'city')===BRIDGE_ENV);
+    scene.background=getSkyTex(isBridge?'bridge':currentTheme);
     document.body.classList.remove('theme-sunset','theme-night','theme-fog');
-    document.body.classList.add('theme-'+currentTheme);
+    document.body.classList.add('theme-'+(isBridge?'fog':currentTheme));
+    if(isBridge){
+      // Sisli Kopru: uzak kuleler/kopru sonu yumusar; oynanabilir alan (z -12..-45) okunur kalir.
+      scene.fog=new THREE.Fog(0x93a6b8,36,150);
+      amb.color.setHex(0xb9c7d6); amb.intensity=0.68;
+      hemi.color.setHex(0xc7d5e2); hemi.groundColor.setHex(0x1d2a36); hemi.intensity=0.55;
+      sun.color.setHex(0xdbe6f0); sun.intensity=0.85;
+      warm.color.setHex(0xffb066); warm.intensity=0.28;
+      sunDisc.visible=false;
+      nightGlows.forEach(s=>{ s.visible=false; });
+      return;
+    }
+    warm.color.setHex(0xff9a55);
     if(currentTheme==='night'){
       scene.fog=new THREE.Fog(0x141d36,48,200);
       amb.color.setHex(0x7a96cc); amb.intensity=0.52;
@@ -2261,7 +2411,7 @@
       const m=tpl.clone(true);
       m.position.set(pl[1],pl[2],pl[3]);
       m.rotation.y=pl[4]||0;
-      scene.add(m);
+      cityGroup.add(m);
       if(COLLIDER_KEYS[key]){
         m.updateMatrixWorld(true);
         const b=new THREE.Box3().setFromObject(m);
@@ -2703,9 +2853,13 @@
     }
     return best;
   }
-  function adjustZombieSpawnForCivs(sp, civPositions, speed, minSec){
+  function adjustZombieSpawnForCivs(sp, civPositions, speed, minSec, bounds){
     const need=(minSec!==undefined)?minSec:6.0;
     const cur=[sp[0], sp[1]];
+    const xMin=(bounds&&typeof bounds.xMin==='number')?bounds.xMin:-17.8;
+    const xMax=(bounds&&typeof bounds.xMax==='number')?bounds.xMax:17.8;
+    const zMin=(bounds&&typeof bounds.zMin==='number')?bounds.zMin:-42;
+    const zMax=(bounds&&typeof bounds.zMax==='number')?bounds.zMax:-8;
     if(zombieSpawnReactionSec(cur, civPositions, speed)>=need-1e-6) return cur;
     const needDist=Math.max(0, Number(speed)||0.9)*need+1.4;
     let best=cur, bestSec=zombieSpawnReactionSec(cur, civPositions, speed);
@@ -2718,15 +2872,25 @@
       for(const extra of [0, 0.8, 1.6]){
         const d=needDist+extra;
         let x=cx+dx*d, z=cz+dz*d;
-        x=Math.max(-17.8, Math.min(17.8, x)); z=Math.max(-42, Math.min(-8, z));
+        x=Math.max(xMin, Math.min(xMax, x)); z=Math.max(zMin, Math.min(zMax, z));
         const sec=zombieSpawnReactionSec([x,z], civPositions, speed);
         if(sec>bestSec){ best=[x,z]; bestSec=sec; }
         if(bestSec>=need-1e-6) return best;
       }
     }
     // Radial aday sinirlara takildiysa guvenli izgara adaylarindan en uzagini sec.
-    for(const gx of [-17.5,-13,-8.5,-4,0,4,8.5,13,17.5]){
-      for(const gz of [-40,-37,-34,-31,-28,-25,-22,-19]){
+    const gxs=[], gzs=[];
+    if(bounds){
+      const nx=Math.max(1, Math.round((xMax-xMin)/2.8)+1);
+      for(let i=0;i<nx;i++) gxs.push(xMin+(xMax-xMin)*(nx===1?0.5:(i/(nx-1))));
+      const nz=Math.max(1, Math.round((zMax-zMin)/3)+1);
+      for(let i=0;i<nz;i++) gzs.push(zMin+(zMax-zMin)*(nz===1?0.5:(i/(nz-1))));
+    } else {
+      gxs.push(-17.5,-13,-8.5,-4,0,4,8.5,13,17.5);
+      gzs.push(-40,-37,-34,-31,-28,-25,-22,-19);
+    }
+    for(const gx of gxs){
+      for(const gz of gzs){
         const sec=zombieSpawnReactionSec([gx,gz], civPositions, speed);
         if(sec>bestSec){ best=[gx,gz]; bestSec=sec; }
         if(bestSec>=need-1e-6) return best;
@@ -2814,7 +2978,7 @@
     const runnerCount=(dailyRunnerIdx>=0)?1:0;
     const ammo=9+Math.floor(rng()*4)+((mode==='explosive')?2:0)+helmetCount;
     return {
-      mode:mode, title:'chapter.daily', theme:theme, roof:roof, layout:layout,
+      mode:mode, title:'chapter.daily', theme:theme, env:'city', roof:roof, layout:layout,
       civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:windSpeed, windAngle:windAngle, ammo:ammo,
       pairMode:(mode==='crossroad')?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount,
       lightning:(theme==='night'), boss:false, dualBoss:false, helmetCount:helmetCount, runnerCount:runnerCount, runnerIndex:dailyRunnerIdx,
@@ -2823,14 +2987,19 @@
       dailyDate:dateStr
     };
   }
+  // Sisli Kopru: Z ekseninde kademeli, hafif X ofsetli 3 patlama kumesi.
+  // Ikili mesafeler blastRadius(3.2)+3.5=6.7 m'den buyuk; hepsi korkuluk icinde.
+  function bridgeClusters(){ return [[-1.6,-24.5],[1.4,-31.5],[-1.0,-38.5]]; }
+  function bridgeCrossroadSpawns(){ return [[-5.4,-24.5],[5.4,-25.5],[-5.2,-27.0],[5.2,-28.0],[-5.4,-29.5],[5.4,-30.5]]; }
+  function bridgeEscortSpawns(){ return [[-3.5,-25.5],[2.5,-26.5],[4.8,-25.0],[0.0,-30.5],[-5.0,-29.0],[4.4,-31.5]]; }
   function chapterPlan(n){
     n=Math.max(1, n|0);
     const base=[
-      { mode:'classic',   title:'chapter.firstShot',       theme:'sunset', roof:'center', layout:'standard',  civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.3, ammo:7, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
-      { mode:'escort',    title:'chapter.escortEscape',   theme:'sunset', roof:'left',   layout:'escort',    civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieBasic'},{type:'zombieRibcage'}], barrels:0, tubes:0, wind:0.7, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
-      { mode:'crossroad', title:'chapter.crossroadRaid',  theme:'night',  roof:'right',  layout:'crossroad', civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm'}], barrels:1, tubes:0, wind:1.3, ammo:8, pairMode:'singlefile', crossingGold:false, lightning:false, mission:{type:'pierce2',target:1,label:'mission.pierce2'} },
-      { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    roof:'center', layout:'explosive', civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:2, tubes:2, wind:1.6, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'barrel2',target:2,label:'mission.barrel2'} },
-      { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true}], barrels:1, tubes:0, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:true, boss:true, mission:{type:'headshots',target:2,label:'mission.headshots2'} }
+      { mode:'classic',   title:'chapter.firstShot',       theme:'sunset', env:'city', roof:'center', layout:'standard',  civ:['lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieRibcage'}], barrels:1, tubes:0, wind:0.3, ammo:7, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
+      { mode:'escort',    title:'chapter.escortEscape',   theme:'sunset', env:'city', roof:'left',   layout:'escort',    civ:['sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieBasic'},{type:'zombieRibcage'}], barrels:0, tubes:0, wind:0.7, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'headshots',target:2,label:'mission.headshots2'} },
+      { mode:'crossroad', title:'chapter.crossroadRaid',  theme:'night',  env:'city', roof:'right',  layout:'crossroad', civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage'},{type:'zombieArm'}], barrels:1, tubes:0, wind:1.3, ammo:8, pairMode:'singlefile', crossingGold:false, lightning:false, mission:{type:'pierce2',target:1,label:'mission.pierce2'} },
+      { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    env:'city', roof:'center', layout:'explosive', civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true},{type:'zombieBasic'},{type:'zombieArm'},{type:'zombieChubby'}], barrels:2, tubes:2, wind:1.6, ammo:8, pairMode:'normal', crossingGold:false, lightning:false, mission:{type:'barrel2',target:2,label:'mission.barrel2'} },
+      { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  env:'city', roof:'high',   layout:'open',      civ:['sam','shaun'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieRibcage',isRunner:true}], barrels:1, tubes:0, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:true, boss:true, mission:{type:'headshots',target:2,label:'mission.headshots2'} }
     ];
     if(n<=base.length){
       const p=base[n-1];
@@ -2838,7 +3007,7 @@
       const helmetCount=zlist.filter(z=>z.hasHelmet).length;
       const runnerCount=zlist.filter(z=>z.isRunner).length;
       return {
-        mode:p.mode, title:p.title, theme:p.theme, roof:p.roof, layout:p.layout,
+        mode:p.mode, title:p.title, theme:p.theme, env:p.env||'city', roof:p.roof, layout:p.layout,
         civ:p.civ.slice(), zombies:zlist,
         barrels:p.barrels, tubes:p.tubes, wind:p.wind, ammo:p.ammo+helmetCount,
         pairMode:p.pairMode, crossingGold:!!p.crossingGold, lightning:!!p.lightning, boss:!!p.boss, dualBoss:false, helmetCount:helmetCount, runnerCount:runnerCount,
@@ -2848,7 +3017,7 @@
     // B6 — Cift Eskort
     if(n===6){
       return {
-        mode:'escort', title:'chapter.doubleEscort', theme:'sunset', roof:'left', layout:'escort',
+        mode:'escort', title:'chapter.doubleEscort', theme:'sunset', env:'city', roof:'left', layout:'escort',
         civ:['sam','lis'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'}],
         barrels:0, tubes:0, wind:1.1, ammo:11, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2, runnerCount:1,
         mission:{type:'headshots',target:2,label:'mission.headshotsNoCiv'}
@@ -2857,7 +3026,7 @@
     // B7 — Kesintili Kavsak
     if(n===7){
       return {
-        mode:'crossroad', title:'chapter.interruptedCrossroad', theme:'night', roof:'right', layout:'crossroad',
+        mode:'crossroad', title:'chapter.interruptedCrossroad', theme:'night', env:'city', roof:'right', layout:'crossroad',
         civ:['lis','shaun'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',isRunner:true},{type:'zombieChubby'}],
         barrels:1, tubes:1, wind:1.5, ammo:11, pairMode:'singlefile', crossingGold:false, lightning:true, boss:false, dualBoss:false, helmetCount:2, runnerCount:2,
         mission:{type:'pierce2',target:1,label:'mission.pierce2'}
@@ -2867,18 +3036,17 @@
     if(n===8){
       const clusters=[];
       return {
-        mode:'gold_rush', title:'chapter.goldRaid', theme:'sunset', roof:'high', layout:'standard',
+        mode:'gold_rush', title:'chapter.goldRaid', theme:'sunset', env:'city', roof:'high', layout:'standard',
         civ:['sam'], zombies:[{type:'zombieBasic',fast:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieRibcage',isRunner:true},{type:'zombieBasic',fast:true},{type:'zombieArm'}],
         barrels:0, tubes:0, wind:1.0, ammo:11, pairMode:'normal', crossingGold:true, goldCount:3, lightning:false, boss:false, dualBoss:false, helmetCount:1, runnerCount:1,
         mission:{type:'gold',target:2,label:'mission.gold2'}
       };
     }
-    // B9 — Buyuk Koridor
+    // B9 — Sisli Kopru (Buyuk Koridor): Z'de kademeli 3 patlama kumesi, dar koridor.
     if(n===9){
-      const clusters=[[-5.0,-24.5],[5.0,-28.0],[0.0,-39.0]];
-      // ensure pairwise distance > 10
+      const clusters=bridgeClusters();
       return {
-        mode:'explosive', title:'chapter.bigCorridor', theme:'fog', roof:'center', layout:'explosive',
+        mode:'explosive', title:'chapter.foggyBridge', theme:'fog', env:'foggy_bridge', roof:'bridge', layout:'explosive',
         civ:['lis','sam'], zombies:[{type:'zombieBasic'},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic'},{type:'zombieChubby'},{type:'zombieBasic',fast:true},{type:'zombieRibcage',isRunner:true},{type:'zombieArm',hasHelmet:true},{type:'zombieBasic',isRunner:true}],
         barrels:3, tubes:3, wind:1.8, ammo:12, pairMode:'normal', crossingGold:false, lightning:false, boss:false, dualBoss:false, helmetCount:2, runnerCount:2,
         clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
@@ -2888,7 +3056,7 @@
     // B10 — Final: Zirhli Ikili
     if(n===10){
       return {
-        mode:'boss', title:'chapter.armoredDuo', theme:'night', roof:'high', layout:'open',
+        mode:'boss', title:'chapter.armoredDuo', theme:'night', env:'city', roof:'high', layout:'open',
         civ:['sam','shaun'], zombies:[{type:'zombieBasic',isRunner:true},{type:'zombieArm',hasHelmet:true}],
         barrels:1, tubes:0, wind:2.0, ammo:15, pairMode:'normal', crossingGold:false, lightning:true, boss:true, dualBoss:true, helmetCount:1, runnerCount:1,
         bossHp:7, bossHpMain:7, bossHpGuard:4,
@@ -2942,9 +3110,13 @@
     }
     const mutators = pickMutators(n);
     const has=m=>mutators.indexOf(m)>=0;
-    const theme = has('blackout')?'night':((mode==='crossroad'||mode==='boss')?'night':(mode==='explosive'?'fog':'sunset'));
-    const roof = mode==='gold_rush'?'high':(mode==='crossroad'?'right':(mode==='boss'?'high':'left'));
+    let theme = has('blackout')?'night':((mode==='crossroad'||mode==='boss')?'night':(mode==='explosive'?'fog':'sunset'));
+    let roof = mode==='gold_rush'?'high':(mode==='crossroad'?'right':(mode==='boss'?'high':'left'));
     const layout = mode==='crossroad'?'crossroad':(mode==='explosive'?'explosive':(mode==='boss'?'open':'standard'));
+    // Sisli Kopru rotasyonu: B11+ deterministik (ayni bolum no = ayni ortam), yaklasik her 4 bolumde bir.
+    // Boss bolumleri (B10/B20/B30...) sehirde kalir; boss dengesi degismez.
+    const env = (!isBoss && n>=11 && (n%4===3 || (n%10===6 && n%4!==2))) ? 'foggy_bridge' : 'city';
+    if(env==='foggy_bridge'){ theme='fog'; roof='bridge'; }
     // Zombie count & types.
     const count=Math.min(16, 6+Math.floor(extra*0.5));
     const types=['zombieBasic','zombieArm','zombieRibcage','zombieChubby'];
@@ -2984,17 +3156,21 @@
     // clusters safe distance > blastRadius(3.2)+3.5 = 6.7 -> use 7.2
     let clusters;
     if(mode==='explosive' || has('hazard_row')){
-      clusters=[[-5.0,-25.0],[0.0,-31.5],[5.0,-38.0]];
-      // ensure pairwise > 7.2
-      function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
-      // nudge if needed (deterministic)
-      let ok=false, iter=0;
-      while(!ok && iter<5){
-        ok=true;
-        for(let i=0;i<clusters.length;i++) for(let j=i+1;j<clusters.length;j++){
-          if(dist(clusters[i],clusters[j]) <= 7.2){ ok=false; }
+      if(env==='foggy_bridge'){
+        clusters=bridgeClusters();
+      } else {
+        clusters=[[-5.0,-25.0],[0.0,-31.5],[5.0,-38.0]];
+        // ensure pairwise > 7.2
+        function dist(a,b){ return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+        // nudge if needed (deterministic)
+        let ok=false, iter=0;
+        while(!ok && iter<5){
+          ok=true;
+          for(let i=0;i<clusters.length;i++) for(let j=i+1;j<clusters.length;j++){
+            if(dist(clusters[i],clusters[j]) <= 7.2){ ok=false; }
+          }
+          if(!ok){ clusters[1][0]+=0.5; clusters[2][1]-=0.5; iter++; }
         }
-        if(!ok){ clusters[1][0]+=0.5; clusters[2][1]-=0.5; iter++; }
       }
     }
     const bossHpBase = 5+Math.floor(extra/5);
@@ -3017,7 +3193,7 @@
       mode==='explosive'?{type:'barrel3',target:3,label:'mission.barrel3'}:
       (mode==='classic'?{type:'headshots',target:2,label:'mission.headshots2'}:{type:'headshots',target:2,label:'mission.headshots2'});
     return {
-      mode:mode, title:'chapter.endless', theme:theme, roof:roof, layout:layout,
+      mode:mode, title:'chapter.endless', theme:theme, env:env, roof:roof, layout:layout,
       civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:wind, ammo:ammo,
       pairMode:mode==='crossroad'?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount, lightning:(theme==='night'),
       boss:isBoss, dualBoss:isDualBoss, bossHp:bossHpCapped, bossHpMain:bossHpCapped, bossHpGuard:Math.max(3, bossHpCapped-2), helmetCount:helmetCount, runnerCount:runnerCount,
@@ -3087,11 +3263,17 @@
     escortCiv=null; escortEvacuated=false; bossEntity=null;
     escortCiv2=null; escortEvacuated2=false; escortEvacuatedCount=0;
     bossEntities=[];
+    const isBridge=(plan.env===BRIDGE_ENV);
+    const envBounds=envSpawnBounds(plan.env);
+    // Eskort kosusu koprude korkuluk icinde kalir; sehirde eski degerler geri gelir.
+    if(isBridge && plan.mode==='escort'){ escortStartX=-4.0; escortGoalX=4.2; }
+    else { escortStartX=-10.0; escortGoalX=9.2; }
     evacBeacon.visible=(plan.mode==='escort');
+    evacBeacon.position.set(isBridge?escortGoalX:10.0, 0, -15.5);
     const safeKeys=(plan.civ||[]).filter(k=>k==='lis'||k==='sam'||k==='shaun');
     if(!safeKeys.length) safeKeys.push('lis');
     const civPos=(plan.mode==='escort')
-      ? (safeKeys.length>1 ? [{x:escortStartX, z:-15.5},{x:escortStartX-2.5, z:-15.5}] : [{x:escortStartX, z:-15.5}])
+      ? (safeKeys.length>1 ? [{x:escortStartX, z:-15.5},{x:escortStartX+(isBridge?2.4:-2.5), z:-15.5}] : [{x:escortStartX, z:-15.5}])
       : ((plan.mode==='crossroad')
           ? [{x:-1.6, z:-16.5},{x:2.2, z:-18.5}]
           : (safeKeys.length===1?CIV_POS_1:(safeKeys.length===2?CIV_POS_2:CIV_POS_3)));
@@ -3173,12 +3355,12 @@
       const bx=c[0], bz=c[1];
       return {bx:bx, bz:bz, zs:[[bx-1.2,bz-0.3],[bx+1.2,bz+0.7],[bx,bz+2.0]]};
     });
-    // Crossroad mod: Street_4Way sol & sag kollardan iki cephe.
-    const CROSSROAD_SPAWNS=[
+    // Crossroad mod: Street_4Way sol & sag kollardan iki cephe (koprude korkuluk ici iki kenar).
+    const CROSSROAD_SPAWNS=isBridge?bridgeCrossroadSpawns():[
       [-15.6,-24.5],[-16.8,-26.5],[15.6,-25.5],[16.8,-27.0],[-17.4,-25.5],[17.4,-26.2]
     ];
     // Escort mod: sivilin onunu/yanini kesen yol uzeri spawnlar.
-    const ESCORT_SPAWNS=[
+    const ESCORT_SPAWNS=isBridge?bridgeEscortSpawns():[
       [-3.5,-25.5],[2.5,-26.5],[6.8,-25.0],[0.0,-30.5],[-6.2,-29.0],[4.8,-31.5]
     ];
     for(let i=0;i<zs.length;i++){
@@ -3219,6 +3401,8 @@
         }
         if(!sp){ sp=pickSpawn(i); goal=goalFor(civ,i,sp); }
       }
+      // Kopru sinirlari: tum zombiler korkuluklarin guvenli icinde dogar.
+      if(isBridge){ sp=clampSpawnToEnv(sp, BRIDGE_ENV); }
       const isRunner=!!zdef.isRunner && !zdef.hasHelmet && !zdef.gold;
       const hp=zdef.type==='zombieChubby'?2:1;
       const baseNormal=(plan.mode==='escort')?(0.65+Math.random()*0.2):(0.85+Math.random()*0.3);
@@ -3226,7 +3410,8 @@
       const speed=isRunner?runnerSpeedFor(baseNormal, 1.6+Math.random()*0.25, chapterSwift):(isFast?(2.05+Math.random()*0.3):baseNormal);
       // Kosucu sivil tepki mesafesi: 4.5 sn'den yakin dogmasin.
       if(isRunner){
-        const safe=adjustRunnerSpawn(sp, goal, civPositions, speed);
+        let safe=adjustRunnerSpawn(sp, goal, civPositions, speed);
+        if(isBridge){ safe=clampSpawnToEnv(safe, BRIDGE_ENV); }
         if(safe[0]!==sp[0] || safe[1]!==sp[1]){
           sp=[safe[0], safe[1]];
           if(plan.mode==='escort') goal={x:Math.min(8.5,Math.max(-7.5,sp[0])), z:-15.5};
@@ -3235,13 +3420,14 @@
       }
       // Sivil adaleti: hedefi bir sivile yakin olan zombi en az ~6 sn'lik tepki mesafesinde dogsun.
       if(civ && goal && Math.hypot(goal.x-civ.position.x, goal.z-civ.position.z)<2.5 && !zdef.gold){
-        const fair=adjustZombieSpawnForCivs(sp, civPositions, speed, 6.0);
+        const fair=adjustZombieSpawnForCivs(sp, civPositions, speed, 6.0, envBounds);
         if(fair[0]!==sp[0] || fair[1]!==sp[1]){
           sp=[fair[0], fair[1]];
           if(plan.mode==='crossroad' && typeof goalFor==='function') goal=goalFor(civ,i,sp);
-          else if(plan.mode==='escort') goal={x:Math.min(8.5,Math.max(-7.5,sp[0])), z:-15.5};
+          else if(plan.mode==='escort') goal={x:isBridge?Math.min(escortGoalX,Math.max(escortStartX,sp[0])):Math.min(8.5,Math.max(-7.5,sp[0])), z:-15.5};
         }
       }
+      if(isBridge){ sp=clampSpawnToEnv(sp, BRIDGE_ENV); }
       if(!paired) leaderInfo[i]={sp:sp.slice(), goal:{x:goal.x,z:goal.z}, civ:civ};
       else chapterPairs.push({leader:li, follower:i, leaderSpawn:leaderInfo[li].sp.slice(), followerSpawn:sp.slice(), leaderGoal:{x:leaderInfo[li].goal.x,z:leaderInfo[li].goal.z}, followerGoal:{x:goal.x,z:goal.z}});
       const yaw=Math.atan2(goal.x-sp[0], goal.z-sp[1]);
@@ -3345,11 +3531,12 @@
     // Altin zombi: Gold Rush modunda her iki yandan da sol ve sagdan yavas-fast gold zombi.
     if(plan.mode==='gold_rush' && plan.goldCount>0){
       const gx=-7.2, gz=-23.5;
+      const goldEdge=isBridge?5.2:7.2, goldGoal=isBridge?5.4:7.5;
       for(let g=0;g<plan.goldCount;g++){
         const dir=g%2===0?1:-1;
-        const startX=dir>0?-7.2:7.2;
-        const startZ=-23.5 - g*0.8;
-        const bg=spawnGltfChar('zombieBasic', startX, startZ, {role:'enemy', fast:true, gold:true, hp:1, speed:2.6, value:500, civ:null, yaw:dir>0?Math.PI/2:-Math.PI/2, goalX:dir>0?7.5:-7.5, goalZ:startZ});
+        const startX=dir>0?-goldEdge:goldEdge;
+        const startZ=(isBridge?-36.0:-23.5) - g*0.8;
+        const bg=spawnGltfChar('zombieBasic', startX, startZ, {role:'enemy', fast:true, gold:true, hp:1, speed:2.6, value:500, civ:null, yaw:dir>0?Math.PI/2:-Math.PI/2, goalX:dir>0?goldGoal:-goldGoal, goalZ:startZ});
         if(bg){ bg.userData.bonus=true; bg.userData.crossing=true; bg.userData.crossDir=dir; }
       }
     }
@@ -3446,9 +3633,11 @@
         bulletsLeft=plan.ammo+magBonus+supplyAmmoBonus;
         shieldsLeft=Math.min(6, upgLvl('shield')+(supply.shield||0));
         if(plan && typeof plan.goldCount==='number') plan.goldCount=Math.min(6, plan.goldCount+(supply.gold||0));
-        wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
+        // Kopru ruzgari biraz daha canli; ust sinir adil clamp icinde kalir.
+        const windBase=Math.max(0,plan.wind)+(plan.env===BRIDGE_ENV?0.35:0);
+        wind={speed:Math.min(4.5, windBase+Math.random()*0.12), angle:Math.random()*Math.PI*2};
       }
-      applyAtmosphere(plan.theme||'sunset');
+      applyAtmosphere(plan.theme||'sunset', plan.env||'city');
       applyRoofAngle(plan.roof||'center');
       applyEnvLayout(plan.layout||'standard');
       spawnChapter(plan);
@@ -3468,7 +3657,11 @@
       const mutBadge=document.getElementById('mutatorBadge');
       if(mutBadge){
         const ms=plan.mutators||[];
-        if(ms.length && chapter>=11){ mutBadge.textContent=ms.map(m=>t('mutator.'+m+'.name')).join(' · '); mutBadge.classList.remove('hidden'); }
+        const envTag=(plan.env===BRIDGE_ENV)?t('env.foggyBridgeShort'):'';
+        const parts=[];
+        if(envTag) parts.push(envTag);
+        if(ms.length && chapter>=11) for(const m of ms) parts.push(t('mutator.'+m+'.name'));
+        if(parts.length){ mutBadge.textContent=parts.join(' · '); mutBadge.classList.remove('hidden'); }
         else { mutBadge.classList.add('hidden'); mutBadge.textContent=''; }
       }
       showBanner(isDaily ? t('daily.banner',{date:formatDailyDate(dailyCurrentDate)}) : (t('game.level')+' '+chapter+' — '+t(plan.title)));
@@ -3742,6 +3935,8 @@
       saveDailyState();
     }
     clearTransient();
+    // Menu sehir ortamina temiz doner (kopru sisi/gruplari sizmaz).
+    try{ applyAtmosphere('sunset','city'); applyRoofAngle('center'); }catch(e){}
     hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
     menuEl.classList.remove('hidden');
     if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden');
@@ -5911,8 +6106,8 @@
         try{ _zIdx=(endEl && typeof getComputedStyle==='function') ? (getComputedStyle(endEl).zIndex||'-') : ((endEl&&endEl.style&&endEl.style.zIndex)||'-'); }catch(_e){}
         let _civAlive=0;
         for(const _tg of targets){ if(_tg.userData && _tg.userData.type==='civilian' && !_tg.userData.hit) _civAlive++; }
-        const _st='mode='+(window._mode||'-')+' ce='+(chapterEnding?'1':'0')+' endHidden='+((endEl&&endEl.classList.contains('hidden'))?'1':'0')+' zIdx='+_zIdx+' civAlive='+_civAlive+' err='+(window._runtimeErr||'none');
-        debugStripEl.textContent='BUILD: polish-video-v14\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\n'+_st;
+        const _st='env='+(currentEnv===BRIDGE_ENV?'bridge':'city')+' mode='+(window._mode||'-')+' ce='+(chapterEnding?'1':'0')+' endHidden='+((endEl&&endEl.classList.contains('hidden'))?'1':'0')+' zIdx='+_zIdx+' civAlive='+_civAlive+' err='+(window._runtimeErr||'none');
+        debugStripEl.textContent='BUILD: foggy-bridge-v15\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\n'+_st;
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
@@ -6038,7 +6233,7 @@
     assets: function(){ return { ready:assetsReady, done:loadDone, total:LOAD_TOTAL, templates:Object.keys(gltfTemplates).length, envLoaded:envLoadedCount, envTotal:envTotal, envSettled:envSettled, envFailed:envFailed, colliders:propColliders.length }; },
     colliders: function(){ return propColliders; },
     playerChar: function(){ return playerChar; },
-    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, chapterHeadshots:chapterHeadshots, daily:dailyMode, dailyDate:dailyCurrentDate, zombies:aliveZombieCount(), zombieTotal:zombieTotal, helmets:targets.filter(function(t){ return t.userData && t.userData.hasHelmet; }).length, wind:wind.speed, stars:currentStars, pierceReady:pierceReady, comboCount:comboCount, align:aimAlignCount, alignText:(alignHintEl && !alignHintEl.classList.contains('hidden'))?alignHintEl.textContent:'', crosshairGold:!!(crosshairEl && crosshairEl.classList.contains('pierce')) }; },
+    state: function(){ return { mode:window._mode, chapter:chapter, env:currentEnv, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, chapterHeadshots:chapterHeadshots, daily:dailyMode, dailyDate:dailyCurrentDate, zombies:aliveZombieCount(), zombieTotal:zombieTotal, helmets:targets.filter(function(t){ return t.userData && t.userData.hasHelmet; }).length, wind:wind.speed, stars:currentStars, pierceReady:pierceReady, comboCount:comboCount, align:aimAlignCount, alignText:(alignHintEl && !alignHintEl.classList.contains('hidden'))?alignHintEl.textContent:'', crosshairGold:!!(crosshairEl && crosshairEl.classList.contains('pierce')) }; },
     daily: function(){ return dailyPlan(getLocalDateStr()); },
     bulletCamTrigger: decideBulletCamTrigger,
     startChapter: function(n){ startChapter(n); },
