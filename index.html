@@ -13,7 +13,7 @@
   :root { --bg:#0a0a0c; --panel:#141418; --line:#2a2a30; --fg:#f2f2f2; --red:#e63946; --red2:#ff5a66; --gold:#d4af37; --muted:#8a8a92;
     --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px); }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI",Arial,sans-serif;
+  html,body { margin:0; padding:0; width:100%; height:100%; height:100dvh; overflow:hidden; background:var(--bg); color:var(--fg); font-family:"Segoe UI","Noto Sans","DejaVu Sans",Arial,sans-serif;
     touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #gameCanvas, canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; cursor:crosshair; }
   .hidden { display:none !important; }
@@ -88,7 +88,16 @@
   .summary .row span:last-child { font-weight:700; }
   .record { color:var(--gold); font-weight:700; margin:14px 0; }
   .endBtns { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-  .popup { position:fixed; pointer-events:none; z-index:7; font-weight:900; font-size:24px; color:#ff5a66; text-shadow:0 0 8px #000; transition:transform .9s ease-out, opacity .9s ease-out; }
+  #popupColumn { position:fixed; left:50%; bottom:calc(170px + var(--sab)); transform:translateX(-50%); width:min(90vw,360px); display:flex; flex-direction:column-reverse; align-items:center; gap:3px; pointer-events:none; z-index:7; }
+  .popup { position:relative; pointer-events:none; font-weight:900; font-size:clamp(15px,4.2vw,22px); line-height:1.15; color:#ff5a66; text-shadow:0 0 8px #000; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; animation:popupRowFade 1s ease-out forwards; }
+  @keyframes popupRowFade { 0% { opacity:0; transform:translateY(10px) scale(0.96); } 12% { opacity:1; transform:translateY(0) scale(1); } 70% { opacity:1; } 100% { opacity:0; transform:translateY(-16px); } }
+  #explosionFlash { position:fixed; width:clamp(120px,24vmin,220px); height:clamp(120px,24vmin,220px); margin-left:calc(clamp(120px,24vmin,220px) / -2); margin-top:calc(clamp(120px,24vmin,220px) / -2); border-radius:50%; pointer-events:none; z-index:7; opacity:0; background:radial-gradient(circle, rgba(255,245,200,0.95) 0%, rgba(255,170,40,0.65) 38%, rgba(255,110,20,0) 72%); transition:opacity 0.2s ease-out; }
+  #explosionFlash.on { opacity:1; transition:opacity 0.04s ease-out; }
+  #scoreMini { position:absolute; top:calc(64px + var(--sat)); left:calc(10px + var(--sal)); padding:2px 9px; border-radius:999px; background:rgba(20,20,24,0.42); border:1px solid rgba(255,255,255,0.10); color:rgba(255,255,255,0.72); font-size:11px; letter-spacing:0.5px; pointer-events:none; }
+  #scoreMini b { color:rgba(255,255,255,0.92); font-weight:700; }
+  #endCardWrap { margin:10px 0 6px; display:flex; justify-content:center; }
+  #scoreCardPreview { display:block; width:auto; height:auto; max-width:min(300px,82vw); max-height:34vh; border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,0.5); }
+  #btnDaily { font-size:14px; min-height:44px; padding:10px 16px; margin:6px 0; }
   .hudBox .val.green { color:#7cff8a; }
   #chapterBanner { position:fixed; left:50%; top:18%; transform:translate(-50%,0); z-index:8; pointer-events:none; opacity:0; padding:10px 26px; background:rgba(10,10,12,0.74); border-top:2px solid var(--gold); border-bottom:2px solid var(--gold); color:#fff; font-weight:900; font-size:clamp(16px,4.5vw,34px); letter-spacing:2px; text-shadow:0 2px 6px #000; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
   #chapterBanner.show { animation:bannerIn 1.25s ease-out forwards; }
@@ -97,7 +106,7 @@
   #redFlash.on { opacity:1; }
   /* Delici 7.62: sarj rozeti, hizalama ipucu, altin crosshair */
   #pierceBadge { position:absolute; top:calc(68px + var(--sat)); left:50%; transform:translateX(-50%); padding:3px 12px; background:rgba(15,15,18,0.62); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:11px; font-weight:800; letter-spacing:1.4px; color:rgba(255,255,255,0.72); white-space:nowrap; pointer-events:none; backdrop-filter:blur(2px); }
-  #missionBadge { position:absolute; top:calc(92px + var(--sat)); left:50%; transform:translateX(-50%); padding:2px 10px; background:rgba(12,16,22,0.55); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:rgba(235,235,240,0.82); white-space:nowrap; pointer-events:none; }
+  #missionBadge { position:absolute; top:calc(92px + var(--sat)); left:50%; transform:translateX(-50%); padding:2px 10px; background:rgba(12,16,22,0.55); border:1px solid rgba(255,255,255,0.12); border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:rgba(235,235,240,0.82); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:min(76vw,340px); pointer-events:none; }
   #mutatorBadge { position:absolute; top:calc(100px + var(--sat)); right:calc(10px + var(--sar)); padding:2px 8px; background:rgba(30,20,10,0.62); border:1px solid rgba(212,175,55,0.45); border-radius:999px; font-size:9px; font-weight:800; letter-spacing:0.6px; color:#ffe6a0; white-space:nowrap; pointer-events:none; }
   #missionBadge.done { color:#7cff8a; border-color:rgba(124,255,138,0.55); background:rgba(10,36,18,0.72); }
   #upgradeBadges { position:absolute; top:calc(114px + var(--sat)); left:50%; transform:translateX(-50%); display:flex; gap:5px; pointer-events:none; flex-wrap:nowrap; }
@@ -192,7 +201,7 @@
   .hudCtrlBtn { width:44px; height:44px; min-width:44px; border:1px solid var(--line); background:rgba(20,20,24,0.7); color:var(--fg); font-size:18px; cursor:pointer; touch-action:manipulation; backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; border-radius:8px; }
   .hudCtrlBtn:active { transform:scale(0.95); }
   #pauseScreen { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto; padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
-  #firstShotGuide { position:fixed; bottom:calc(110px + var(--sab)); left:50%; transform:translateX(-50%); z-index:7; pointer-events:none; padding:8px 16px; background:rgba(10,10,12,0.72); border:1px solid rgba(255,255,255,0.22); border-radius:999px; color:#fff; font-weight:700; font-size:14px; letter-spacing:1px; white-space:nowrap; animation:fsgPulse 1.6s ease-in-out infinite; }
+  #firstShotGuide { position:fixed; bottom:calc(110px + var(--sab)); left:50%; transform:translateX(-50%); z-index:7; pointer-events:none; padding:8px 16px; background:rgba(10,10,12,0.72); border:1px solid rgba(255,255,255,0.22); border-radius:999px; color:#fff; font-weight:700; font-size:14px; letter-spacing:1px; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; animation:fsgPulse 1.6s ease-in-out infinite; }
   @keyframes fsgPulse { 0%,100% { opacity:0.72; transform:translateX(-50%) scale(1); } 50% { opacity:1; transform:translateX(-50%) scale(1.05); } }
 </style>
 <meta property="og:title" content="762mermi · 7.62mm Sniper Oyunu">
@@ -209,6 +218,7 @@
   <div class="subtitle" id="menuSubtitle">Sivili Koru · Nefesini tut, 7.62'yi gonder.</div>
   <div id="loadBox"><div id="loadText">Modeller yukleniyor... 0/10</div><div class="loadTrack"><div id="loadFill"></div></div></div>
   <button class="menuBtn primary" id="btnPlay" disabled></button>
+  <button class="menuBtn" id="btnDaily"></button>
   <button class="menuBtn hidden" id="btnFresh" disabled></button>
   <button class="menuBtn" id="btnShareMenu"></button>
   <button class="menuBtn" id="btnLang" style="min-height:40px;width:auto;padding:8px 18px;margin:6px 0;">TR / EN</button>
@@ -223,9 +233,9 @@
     <div class="hudBox"><div class="label" id="hudChapterLabel">Bolum</div><div class="val" id="chapterVal">1</div></div>
     <div class="hudBox"><div class="label" id="hudZombieLabel">Zombi</div><div class="val red" id="zombieVal">0</div></div>
     <div class="hudBox"><div class="label" id="hudAmmoLabel">Mermi</div><div class="val gold" id="ammoVal">0</div></div>
-    <div class="hudBox"><div class="label" id="hudScoreLabel"></div><div class="val" id="scoreVal">0</div></div>
     <div class="hudBox"><div class="label" id="hudWindLabel">Ruzgar</div><div class="val" id="windVal">0 m/s</div></div>
   </div>
+  <div id="scoreMini"><span id="hudScoreLabel"></span> <b id="scoreVal">0</b></div>
   <div id="pierceBadge"><span class="pbLabel">KOMBO</span> <span class="pbDots">○○</span></div>
   <div id="missionBadge" class="hidden"></div>
   <div id="mutatorBadge" class="hidden"></div>
@@ -251,6 +261,8 @@
 <div id="lightningFlash"></div>
 <div id="chapterBanner"></div>
 <div id="redFlash"></div>
+<div id="explosionFlash"></div>
+<div id="popupColumn"></div>
 <div id="upgradeScreen" class="hidden">
   <h2 id="upgradeTitle">YUKSELTME SEC</h2>
   <p class="upgSub" id="upgradeSub"></p>
@@ -259,6 +271,7 @@
 <div id="endScreen" class="hidden">
   <div class="stars hidden" id="stars">★★★</div>
   <h2 id="endTitle">BOLUM 1 TEMIZLENDI!</h2>
+  <div id="endCardWrap"><canvas id="scoreCardPreview" width="720" height="900"></canvas></div>
   <div class="summary">
     <div class="row"><span id="endChapterLabel">Bolum</span><span id="endChapter">1</span></div>
     <div class="row"><span id="endScoreLabel"></span><span id="endScore">0</span></div>
@@ -299,12 +312,45 @@
   try { muted = (localStorage.getItem('762mermi_muted') === '1'); } catch(e) { muted=false; }
   let firstShotDone=false;
   try { firstShotDone = (localStorage.getItem('762mermi_firstShotDone') === '1'); } catch(e) { firstShotDone=false; }
+  let tutorialStep=0, tutorialShots=0;
+  // Okunurluk sabitleri: tek sutun popup (en fazla 3 satir, 1.0 sn) + kucuk patlama flasi (200 ms).
+  const POPUP_MAX_ROWS=3, POPUP_TTL_MS=1000;
+  const EXPLOSION_FLASH_MS=200, EXPLOSION_FLASH_SIZE=220;
+  const HITSTOP_MS=50;
+  // Gunluk gorev: tarih tohumlu deterministik PRNG (sunucusuz).
+  function dailySeed(dateStr){ const s=String(dateStr||'').replace(/[^0-9]/g,''); return (parseInt(s,10)||0) || 1; }
+  function mulberry32(seed){
+    let a=(seed>>>0)||1;
+    return function(){
+      a=(a+0x6D2B79F5)>>>0;
+      let t=a;
+      t=Math.imul(t^(t>>>15), t|1);
+      t^=t+Math.imul(t^(t>>>7), t|61);
+      return ((t^(t>>>14))>>>0)/4294967296;
+    };
+  }
+  function formatDailyDate(dateStr){ const s=String(dateStr||''); if(s.length!==8) return s; return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8); }
+  function isYesterdayStr(prevDate, todayStr){
+    if(!prevDate || !todayStr || String(prevDate).length!==8 || String(todayStr).length!==8) return false;
+    const py=parseInt(prevDate.slice(0,4),10), pm=parseInt(prevDate.slice(4,6),10), pd=parseInt(prevDate.slice(6,8),10);
+    const ty=parseInt(todayStr.slice(0,4),10), tm=parseInt(todayStr.slice(4,6),10), td=parseInt(todayStr.slice(6,8),10);
+    const p=Date.UTC(py,pm-1,pd), t=Date.UTC(ty,tm-1,td);
+    return (t-p)===86400000;
+  }
+  function computeDailyStreakOnWin(prevState, todayStr){
+    const st=prevState||{};
+    if(st.lastWinDate===todayStr) return Math.max(1, st.streak||1);
+    if(isYesterdayStr(st.lastWinDate, todayStr)) return Math.max(1,(st.streak||0)+1);
+    return 1;
+  }
+  function isDailyLocked(prevState, todayStr){ return !!(prevState && prevState.lastAttemptDate===todayStr); }
   function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
   function playNoise(dur,freq,vol,type){ if(muted) return; if(!audioCtx) return; const sr=audioCtx.sampleRate; const buf=audioCtx.createBuffer(1,Math.max(1,sr*dur),sr); const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*0.15)); const src=audioCtx.createBufferSource(); src.buffer=buf; const f=audioCtx.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=freq||800; const g=audioCtx.createGain(); g.gain.value=vol||0.5; src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(); src.stop(audioCtx.currentTime+dur); }
   function playTone(freq,dur,vol,type,slide){ if(muted) return; if(!audioCtx) return; const o=audioCtx.createOscillator(); o.type=type||'sine'; o.frequency.value=freq; if(slide) o.frequency.exponentialRampToValueAtTime(slide,audioCtx.currentTime+dur); const g=audioCtx.createGain(); g.gain.setValueAtTime(vol||0.4,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur); }
   // Hypercasual ates: kisa parlak pop/snap + hafif bas punch (telefon hoparlorunde net).
   function sfxShot(){ ensureAudio(); playTone(150,0.06,0.55,'square',80); playTone(90,0.18,0.85,'sine',38); playNoise(0.06,2600,0.45,'highpass'); playNoise(0.12,700,0.35,'lowpass'); }
-  function sfxHit(){ ensureAudio(); playTone(880,0.12,0.4,'triangle'); playTone(1320,0.08,0.25,'sine'); }
+  // Govde vurusu: kisa, bozuk-dusuk 'tuk' (headshot cit/cinglagindan ilk duyusta ayrilir).
+  function sfxHit(){ ensureAudio(); playTone(300,0.07,0.34,'triangle',170); playNoise(0.05,850,0.3,'lowpass'); }
   function sfxMiss(){ ensureAudio(); playTone(180,0.15,0.25,'sawtooth'); }
   function sfxFocus(){ ensureAudio(); playNoise(0.25,1200,0.18,'bandpass'); }
   function sfxClick(){ ensureAudio(); playTone(660,0.06,0.2,'square'); }
@@ -323,8 +369,8 @@
   // Boss olumu: derin patlama + parlak zafer akoru.
   function sfxBossKill(){ ensureAudio(); sfxBigExplosion(); setTimeout(()=>{ ensureAudio(); sfxChapterClear(); },180); }
   function sfxExplode(){ ensureAudio(); playNoise(0.4,300,0.7,'lowpass'); playTone(60,0.4,0.6,'sawtooth',20); }
-  // Headshot: keskin cit + parlak ding zili.
-  function sfxHeadshotImpact(){ ensureAudio(); playTone(3200,0.03,0.4,'square',1600); playNoise(0.04,5600,0.5,'highpass'); playTone(2200,0.18,0.32,'sine',3300); playTone(880,0.22,0.2,'triangle',1320); }
+  // Headshot: keskin cit/tik + parlak yuksek tonlu kisa cinlama (govdeden net ayrilir).
+  function sfxHeadshotImpact(){ ensureAudio(); playTone(4300,0.022,0.52,'square',2700); playNoise(0.025,7800,0.62,'highpass'); playTone(3250,0.17,0.42,'sine',4400); playTone(1550,0.12,0.24,'triangle',2150); }
   // Delici 7.62: parlak snap + metalik shink/ping.
   function sfxPierceShot(){ ensureAudio(); sfxShot(); playTone(2400,0.05,0.35,'square',1200); playNoise(0.045,6200,0.32,'highpass'); playTone(4200,0.1,0.22,'triangle',2600); }
   // Delici delis: net cat-cat + yukselen kisa basari akoru.
@@ -702,7 +748,11 @@
   let gameMode='protect';
   let bulletsLeft=0;
   let score=0, combo=0, bestCombo=0, comboMult=1;
-  let hits=0, misses=0, headshots=0;
+  let hits=0, misses=0, headshots=0, chapterHeadshots=0;
+  let hitStopT=0;
+  let dailyMode=false, dailyCurrentDate='', lastEndCardData=null, endScreenIsDaily=false;
+  let dailyState={ lastAttemptDate:'', lastWinDate:'', streak:0, bestScore:0, lastResult:null };
+  const popupRows=[];
   let comboCount=0, pierceReady=false, aimAlignCount=0, muzzleGlow=null;
   let chapterPairs=[];
   let chapter=1, chapterEnding=false, pendingLose=null, zombieTotal=0, currentStars=0;
@@ -783,6 +833,7 @@
   const starsEl=document.getElementById('stars');
   const newRecordEl=document.getElementById('newRecord');
   const btnPlayEl=document.getElementById('btnPlay');
+  const btnDailyEl=document.getElementById('btnDaily');
   const btnFreshEl=document.getElementById('btnFresh');
   const btnNextEl=document.getElementById('btnNext');
   const btnRetryEl=document.getElementById('btnRetry');
@@ -820,7 +871,7 @@
       const achBox=document.getElementById('achievementBox');
       if(achBox && !(window._mode==='playing')){ /* refreshed by refreshBests */ }
       // HUD labels
-      const hudChapterLabel=document.getElementById('hudChapterLabel'); if(hudChapterLabel) hudChapterLabel.textContent=t('hud.chapter');
+      const hudChapterLabel=document.getElementById('hudChapterLabel'); if(hudChapterLabel) hudChapterLabel.textContent=dailyMode?t('daily.name'):t('hud.chapter');
       const hudZombieLabel=document.getElementById('hudZombieLabel'); if(hudZombieLabel) hudZombieLabel.textContent=t('hud.zombie');
       const hudAmmoLabel=document.getElementById('hudAmmoLabel'); if(hudAmmoLabel) hudAmmoLabel.textContent=t('hud.ammo');
       const hudScoreLabel=document.getElementById('hudScoreLabel'); if(hudScoreLabel) hudScoreLabel.textContent=t('hud.score');
@@ -860,11 +911,53 @@
       // escort/boss bar labels refreshed by updateEscortBar/updateBossBar; align hint handled separately
       // credits
       if(creditsLineEl) creditsLineEl.textContent=t('menu.credits');
+      // gunluk gorev butonu + egitim + gunluk sonuc basligi
+      if(typeof refreshDailyButton==='function') refreshDailyButton();
+      if(tutorialStep>0 && typeof updateTutorialText==='function') updateTutorialText();
+      if(endScreenIsDaily && endEl && !endEl.classList.contains('hidden')){
+        if(endTitleEl) endTitleEl.textContent=(lastEndCardData && lastEndCardData.win)?t('daily.winTitle'):t('daily.loseTitle');
+        if(endChapterLabel) endChapterLabel.textContent=t('daily.rowLabel');
+        if(endChapterEl && lastEndCardData) endChapterEl.textContent=formatDailyDate(lastEndCardData.date||dailyCurrentDate);
+        const _bs=t('end.share'); if(btnShareEndEl) btnShareEndEl.textContent=_bs;
+        if(lastEndCardData && typeof drawScoreCardPreview==='function') drawScoreCardPreview(lastEndCardData);
+      } else if(lastEndCardData && endEl && !endEl.classList.contains('hidden') && typeof drawScoreCardPreview==='function'){
+        drawScoreCardPreview(lastEndCardData);
+      }
     }catch(e){}
   }
 
   function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function storeSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function loadDailyState(){
+    try {
+      dailyState={
+        lastAttemptDate:String(storeGet('dailyLastAttemptDate')||''),
+        lastWinDate:String(storeGet('dailyLastWinDate')||''),
+        streak:Math.max(0, parseInt(storeGet('dailyStreak')||'0',10)||0),
+        bestScore:Math.max(0, parseInt(storeGet('dailyBestScore')||'0',10)||0),
+        lastResult:null
+      };
+      const raw=storeGet('dailyLastResult');
+      if(raw){ const o=JSON.parse(raw); if(o && typeof o==='object') dailyState.lastResult=o; }
+    } catch(e){ dailyState={ lastAttemptDate:'', lastWinDate:'', streak:0, bestScore:0, lastResult:null }; }
+  }
+  function saveDailyState(){
+    try {
+      storeSet('dailyLastAttemptDate', dailyState.lastAttemptDate||'');
+      storeSet('dailyLastWinDate', dailyState.lastWinDate||'');
+      storeSet('dailyStreak', String(dailyState.streak||0));
+      storeSet('dailyBestScore', String(dailyState.bestScore||0));
+      storeSet('dailyLastResult', JSON.stringify(dailyState.lastResult||null));
+    } catch(e){}
+  }
+  function getLocalDateStr(d){
+    const dt=d||new Date();
+    const y=dt.getFullYear();
+    const m=String(dt.getMonth()+1).padStart(2,'0');
+    const day=String(dt.getDate()).padStart(2,'0');
+    return String(y)+m+day;
+  }
+  loadDailyState();
   // --- I18N: TR/EN dil destegi (0 KB dis dosya) ---
   const I18N = {
     tr: {
@@ -919,7 +1012,14 @@
       'supply.score.name':'Skor Çarpanı', 'supply.score.desc':'+%15 puan çarpanı (max x2.5)',
       'supply.gold.name':'Altın Avı', 'supply.gold.desc':'+1 ekstra altın zombi şansı',
       'ach.b15Survivor':'B15 Hayatta Kalan', 'ach.b25Hunter':'B25 Avcısı', 'ach.b50Legend':'B50 Efsanesi',
-      'share.endless':'762mermi SONSUZ MOD! Bölüm {x}, Skor: {y}, En iyi rekor: {bestSc} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/'
+      'share.endless':'762mermi SONSUZ MOD! Bölüm {x}, Skor: {y}, En iyi rekor: {bestSc} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/',
+      'tutorial.step1':'1/3 Basılı tut ve nişan al', 'tutorial.step2':'2/3 Rüzgara göre nişan al {arrow}', 'tutorial.step3':'3/3 Sivile ateş etme',
+      'share.linkCopied':'Link kopyalandı!',
+      'share.daily':'762mermi Günlük Görev {date} — Puan: {y}, Headshot: {h} — Geçebilir misin? https://furkanpatlar.github.io/762mermi/',
+      'daily.name':'GÜNLÜK GÖREV', 'daily.play':'OYNA', 'daily.statusPlay':'OYNA · GÜNLÜK', 'daily.statusDone':'BUGÜN TAMAMLANDI · {score}', 'daily.statusPlayed':'BUGÜN OYNANDI · {score}',
+      'daily.streak':'🔥 {n}', 'daily.btn':'GÜNLÜK GÖREV · 🔥 {n} · {status}', 'daily.hud':'GÜN',
+      'daily.winTitle':'GÜNLÜK GÖREV TAMAM!', 'daily.loseTitle':'GÜNLÜK GÖREV BİTTİ', 'daily.rowLabel':'Günlük Görev', 'daily.cardTitle':'GÜNLÜK GÖREV', 'daily.banner':'GÜNLÜK GÖREV {date}',
+      'popup.boom':'BUM!', 'popup.tank':'TANK {hp}/{max}', 'popup.combo':'KOMBO x{n}'
     },
     en: {
       'menu.title':'762mermi', 'menu.subtitle':'Protect the civilian · Hold breath, send 7.62.',
@@ -973,7 +1073,14 @@
       'supply.score.name':'Score Multiplier', 'supply.score.desc':'+15% score multiplier (max x2.5)',
       'supply.gold.name':'Gold Hunt', 'supply.gold.desc':'+1 extra gold zombie chance',
       'ach.b15Survivor':'B15 Survivor', 'ach.b25Hunter':'B25 Hunter', 'ach.b50Legend':'B50 Legend',
-      'share.endless':'762mermi ENDLESS MODE! Chapter {x}, Score: {y}, Best record: {bestSc} — Can you beat it? https://furkanpatlar.github.io/762mermi/'
+      'share.endless':'762mermi ENDLESS MODE! Chapter {x}, Score: {y}, Best record: {bestSc} — Can you beat it? https://furkanpatlar.github.io/762mermi/',
+      'tutorial.step1':'1/3 Hold and aim', 'tutorial.step2':'2/3 Aim against the wind {arrow}', 'tutorial.step3':'3/3 Never shoot the civilian',
+      'share.linkCopied':'Link copied!',
+      'share.daily':'762mermi Daily Quest {date} — Score: {y}, Headshots: {h} — Can you beat it? https://furkanpatlar.github.io/762mermi/',
+      'daily.name':'DAILY QUEST', 'daily.play':'PLAY', 'daily.statusPlay':'PLAY · DAILY', 'daily.statusDone':'COMPLETED TODAY · {score}', 'daily.statusPlayed':'PLAYED TODAY · {score}',
+      'daily.streak':'🔥 {n}', 'daily.btn':'DAILY QUEST · 🔥 {n} · {status}', 'daily.hud':'DAY',
+      'daily.winTitle':'DAILY QUEST COMPLETE!', 'daily.loseTitle':'DAILY QUEST OVER', 'daily.rowLabel':'Daily Quest', 'daily.cardTitle':'DAILY QUEST', 'daily.banner':'DAILY QUEST {date}',
+      'popup.boom':'BOOM!', 'popup.tank':'TANK {hp}/{max}', 'popup.combo':'COMBO x{n}'
     }
   };
   let currentLang = 'tr';
@@ -990,6 +1097,7 @@
   function detectLanguage(a,b){ return detectLang(a,b); }
   function getInitialLang(a,b){ return detectLang(a,b); }
   function getLang(){ return currentLang; }
+  function upperTr(s){ try { return String(s).toLocaleUpperCase(currentLang==='tr'?'tr-TR':'en-US'); } catch(e){ return String(s); } }
   function setLang(l){
     if(l !== 'tr' && l !== 'en') return currentLang;
     currentLang = l; lang = l;
@@ -1133,35 +1241,222 @@
       achBox.textContent=achievements.length?(t('menu.achievements',{v:icons})):t('menu.achievementsEmpty');
     }
     renderCheckpoints();
+    if(typeof refreshDailyButton==='function') refreshDailyButton();
   }
   refreshBests();
   function updateMuteBtn(){ if(btnMuteEl) btnMuteEl.textContent = muted ? '🔇' : '🔊'; }
   function setMuted(v){ muted=!!v; try{ localStorage.setItem('762mermi_muted', muted?'1':'0'); }catch(e){} updateMuteBtn(); }
   function toggleMute(){ setMuted(!muted); if(!muted) ensureAudio(); }
   function triggerShake(amp,dur){ if(amp>(shake.amp||0) || (shake.t||0)<=0){ shake.amp=amp; shake.dur=dur||0.18; shake.t=shake.dur; } }
-  function showFirstShotGuide(){ if(firstShotDone) return; if(chapter!==1) return; if(firstShotGuideEl){ firstShotGuideEl.textContent=t('firstShotGuide'); firstShotGuideEl.classList.remove('hidden'); } }
-  function hideFirstShotGuide(){ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); if(!firstShotDone){ firstShotDone=true; try{ localStorage.setItem('762mermi_firstShotDone','1'); }catch(e){} } }
+  // Kisa vurus donmasi (~50 ms). Pause/game-over'da loop tarafindan yok sayilir.
+  function triggerHitStop(ms){ const d=Math.max(0.001, (ms||HITSTOP_MS)/1000); if(hitStopT<d) hitStopT=d; }
+  // Bolum 1 — 3 adimli egitim (yalnizca B1, tamamlanmamissa, nisangahi/IPPAL'i engellemeden).
+  function windArrowText(){
+    const a=(wind && typeof wind.angle==='number')?wind.angle:0;
+    if(a>-Math.PI/4 && a<=Math.PI/4) return '→';
+    if(a>Math.PI/4 && a<=3*Math.PI/4) return '↓';
+    if(a>3*Math.PI/4 || a<=-3*Math.PI/4) return '←';
+    return '↑';
+  }
+  function updateTutorialText(){
+    if(!firstShotGuideEl) return;
+    if(tutorialStep===1) firstShotGuideEl.textContent=t('tutorial.step1');
+    else if(tutorialStep===2) firstShotGuideEl.textContent=t('tutorial.step2',{arrow:windArrowText()});
+    else if(tutorialStep===3) firstShotGuideEl.textContent=t('tutorial.step3');
+  }
+  function showFirstShotGuide(){
+    if(firstShotDone || dailyMode) { tutorialStep=0; if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); return; }
+    if(chapter!==1) { tutorialStep=0; if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); return; }
+    tutorialStep=1; tutorialShots=0;
+    if(firstShotGuideEl){ updateTutorialText(); firstShotGuideEl.classList.remove('hidden'); }
+  }
+  function hideFirstShotGuide(){ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); }
+  function completeTutorial(){
+    tutorialStep=0;
+    if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden');
+    if(!firstShotDone){ firstShotDone=true; try{ localStorage.setItem('762mermi_firstShotDone','1'); }catch(e){} }
+  }
+  function tutorialOnHold(){ if(tutorialStep===1){ tutorialStep=2; updateTutorialText(); } }
+  function tutorialOnFire(){
+    if(tutorialStep<=0) return;
+    tutorialShots++;
+    if(tutorialStep===2){ tutorialStep=3; updateTutorialText(); }
+    if(tutorialShots>=2) completeTutorial();
+  }
+  function tutorialOnChapterEnd(){ if(!dailyMode && chapter===1 && tutorialStep>0) completeTutorial(); }
   function copyText(t){
     try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t); return true; } }catch(e){}
     try{ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); return true; }catch(e){ return false; }
   }
-  function shareScore(btn){
-    const finished=(window._mode==='ended' || window._mode==='playing');
-    const x = finished ? chapter : (bestChapter||0);
-    const y = finished ? score : (bestScore||0);
-    const bestCh = bestChapter||0;
-    const bestSc = bestScore||0;
-    const text = buildShareText(x, y, bestCh, bestSc);
-    if(navigator.share){
-      navigator.share({title:'762mermi', text:text}).catch(function(){});
+  // --- Gorsel Skor Karti (saf Canvas 2D, 0 KB dis dosya, Turkce karakter uyumlu sistem fontu) ---
+  const SHARE_CARD_URL='https://furkanpatlar.github.io/762mermi';
+  function cardFont(px, weight){ return (weight||700)+' '+px+'px "Segoe UI","Noto Sans","DejaVu Sans",Arial,sans-serif'; }
+  function drawCrosshairMotif(g, cx, cy, r, color){
+    g.save();
+    g.strokeStyle=color||'rgba(230,57,70,0.5)';
+    g.lineWidth=Math.max(2, r*0.06);
+    g.beginPath(); g.arc(cx,cy,r,0,Math.PI*2); g.stroke();
+    g.beginPath(); g.arc(cx,cy,r*0.34,0,Math.PI*2); g.stroke();
+    g.beginPath();
+    g.moveTo(cx-r*1.35,cy); g.lineTo(cx-r*0.56,cy);
+    g.moveTo(cx+r*0.56,cy); g.lineTo(cx+r*1.35,cy);
+    g.moveTo(cx,cy-r*1.35); g.lineTo(cx,cy-r*0.56);
+    g.moveTo(cx,cy+r*0.56); g.lineTo(cx,cy+r*1.35);
+    g.stroke();
+    g.fillStyle=color||'rgba(230,57,70,0.5)';
+    g.beginPath(); g.arc(cx,cy,Math.max(2,r*0.07),0,Math.PI*2); g.fill();
+    g.restore();
+  }
+  function renderScoreCardCanvas(data, targetCanvas){
+    data=data||{};
+    const c=targetCanvas||document.createElement('canvas');
+    c.width=720; c.height=900;
+    const g=c.getContext('2d');
+    if(!g) return c;
+    const isDaily=(data.kind==='daily');
+    const bg=g.createLinearGradient(0,0,0,900);
+    bg.addColorStop(0,'#181a22'); bg.addColorStop(1,'#0a0a0c');
+    g.fillStyle=bg; g.fillRect(0,0,720,900);
+    g.fillStyle='#e63946'; g.fillRect(0,0,720,16);
+    drawCrosshairMotif(g,592,128,64,'rgba(230,57,70,0.42)');
+    // Marka: 762mermi
+    g.textAlign='left'; g.textBaseline='alphabetic';
+    g.font=cardFont(80,900);
+    g.fillStyle='#e63946'; g.fillText('762',46,124);
+    const w762=g.measureText('762').width;
+    g.fillStyle='#f2f2f2'; g.fillText('mermi',46+w762,124);
+    // Alt baslik: Bolum veya Gunluk Gorev + tarih
+    g.font=cardFont(34,700); g.fillStyle='#ffb3b8';
+    const sub=isDaily ? (upperTr(t('daily.cardTitle'))+' · '+formatDailyDate(data.date||'')) : (upperTr(t('game.level'))+' '+String(data.chapter||1));
+    g.fillText(sub,48,188);
+    g.strokeStyle='rgba(255,255,255,0.14)'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(48,224); g.lineTo(672,224); g.stroke();
+    // Puan
+    g.font=cardFont(26,700); g.fillStyle='#8a8a92';
+    g.fillText(upperTr(t('end.score')),48,300);
+    g.font=cardFont(112,900); g.fillStyle='#ffd700';
+    g.fillText(String(data.score!=null?Math.round(data.score):0),44,414);
+    // Headshot
+    g.font=cardFont(26,700); g.fillStyle='#8a8a92';
+    g.fillText(upperTr(t('end.headshot')),48,530);
+    g.font=cardFont(78,900); g.fillStyle='#ff5a66';
+    g.fillText(String(data.headshots!=null?Math.round(data.headshots):0),44,624);
+    drawCrosshairMotif(g,566,520,96,'rgba(255,90,102,0.55)');
+    // Alt bilgi
+    g.strokeStyle='rgba(255,255,255,0.14)'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(48,742); g.lineTo(672,742); g.stroke();
+    g.textAlign='center';
+    g.font=cardFont(30,700); g.fillStyle='#f2f2f2';
+    g.fillText('furkanpatlar.github.io/762mermi',360,812);
+    g.font=cardFont(22,600); g.fillStyle='#6f6f78';
+    g.fillText('7.62mm · '+upperTr(t('daily.name')),360,856);
+    return c;
+  }
+  function drawScoreCardPreview(data){
+    const c=document.getElementById('scoreCardPreview');
+    if(!c) return;
+    try{ renderScoreCardCanvas(data, c); }catch(e){}
+  }
+  function generateScoreCardBlob(data){
+    return new Promise(function(resolve){
+      try{
+        const c=renderScoreCardCanvas(data);
+        if(c && c.toBlob){ c.toBlob(function(blob){ resolve(blob||null); }, 'image/png'); }
+        else resolve(null);
+      }catch(e){ resolve(null); }
+    });
+  }
+  function flashShareButton(btn, msg){
+    if(!btn) return;
+    const old=btn.dataset.shareLabel || btn.textContent;
+    btn.textContent=msg;
+    clearTimeout(btn._shareTimer);
+    btn._shareTimer=setTimeout(function(){ btn.textContent=old; },1600);
+  }
+  async function shareScore(btn, cardData){
+    const data=cardData||null;
+    let shareText;
+    if(data && data.kind==='daily'){
+      shareText=t('share.daily',{date:formatDailyDate(data.date||dailyCurrentDate), y:data.score||0, h:data.headshots||0});
     } else {
-      copyText(text);
-      if(btn){ btn.textContent=t('end.copied'); setTimeout(function(){ btn.textContent=t('end.share'); }, 1500); }
+      const finished=(window._mode==='ended' || window._mode==='playing');
+      const x=finished?chapter:(bestChapter||0);
+      const y=finished?score:(bestScore||0);
+      shareText=buildShareText(x,y,bestChapter||0,bestScore||0);
     }
+    const fallbackCopy=function(){ copyText(shareText); flashShareButton(btn, t('share.linkCopied')); };
+    let file=null;
+    if(data){
+      try{
+        const blob=await generateScoreCardBlob(data);
+        if(blob && typeof File!=='undefined') file=new File([blob], '762mermi-skor.png', {type:'image/png'});
+      }catch(e){ file=null; }
+    }
+    if(navigator.share){
+      try{
+        if(file && navigator.canShare && navigator.canShare({files:[file]})){
+          await navigator.share({title:'762mermi', text:shareText, files:[file]});
+          return;
+        }
+        await navigator.share({title:'762mermi', text:shareText, url:SHARE_CARD_URL});
+        return;
+      }catch(err){
+        if(err && (err.name==='AbortError' || err.code===20)) return;
+        fallbackCopy(); return;
+      }
+    }
+    fallbackCopy();
+  }
+  // --- Gunluk Gorev: menu butonu, gunluk sonuc ve seri ---
+  function getDailyDisplayState(){
+    const today=getLocalDateStr();
+    const locked=isDailyLocked(dailyState, today);
+    const wonToday=dailyState.lastWinDate===today;
+    const result=(dailyState.lastResult && dailyState.lastResult.date===today)?dailyState.lastResult:null;
+    return {today:today, locked:locked, wonToday:wonToday, result:result, streak:dailyState.streak||0};
+  }
+  function refreshDailyButton(){
+    const btn=document.getElementById('btnDaily');
+    if(!btn) return;
+    const st=getDailyDisplayState();
+    let status;
+    if(st.locked){
+      const sc=(st.result && st.result.score!=null)?st.result.score:0;
+      status=t((st.result && st.result.win)?'daily.statusDone':'daily.statusPlayed',{score:sc});
+    } else {
+      status=t('daily.statusPlay');
+    }
+    btn.textContent=t('daily.btn',{n:st.streak, status:status});
+    btn.dataset.locked=st.locked?'1':'0';
+    btn.disabled = btnPlayEl ? !!btnPlayEl.disabled : false;
+  }
+  function startDaily(){
+    if(!assetsReady) return;
+    const today=getLocalDateStr();
+    loadDailyState();
+    if(isDailyLocked(dailyState, today)){ showDailyResultFromMenu(); return; }
+    ensureAudio(); sfxClick();
+    dailyCurrentDate=today;
+    dailyState.lastAttemptDate=today;
+    dailyState.lastResult=null;
+    saveDailyState();
+    startChapter(1,{daily:true, date:today});
+  }
+  function showDailyResultFromMenu(){
+    const today=getLocalDateStr();
+    let r=(dailyState.lastResult && dailyState.lastResult.date===today)?dailyState.lastResult:null;
+    if(!r) r={date:today, win:false, score:0, headshots:0, reason:''};
+    clearTransient(); paused=false;
+    if(pauseScreenEl) pauseScreenEl.classList.add('hidden');
+    if(menuEl) menuEl.classList.add('hidden');
+    if(hudEl) hudEl.classList.add('hidden');
+    dailyMode=true; dailyCurrentDate=today;
+    chapter=1; score=r.score||0; headshots=r.headshots||0; chapterHeadshots=r.headshots||0; currentStars=0; currentMission=null; zombieTotal=0; bulletsLeft=0;
+    showEndScreen(!!r.win, r.win?null:(r.reason||t('daily.loseTitle')));
   }
   function pauseGame(){ if(window._mode!=='playing' || chapterEnding) return; paused=true; if(pauseScreenEl){ const _h=pauseScreenEl.querySelector('h2'); if(_h) _h.textContent=t('pause.title'); pauseScreenEl.classList.remove('hidden'); } }
   function resumeGame(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); lastTime=performance.now()/1000; }
-  function restartChapterFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); sfxClick(); startChapter(chapter); }
+  function restartChapterFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); sfxClick(); if(dailyMode) startChapter(1,{daily:true, date:dailyCurrentDate}); else startChapter(chapter); }
   function goMenuFromPause(){ paused=false; if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); goMenu(); }
   updateMuteBtn();
   function toggleLang(){ setLang(currentLang==='tr'?'en':'tr'); applyTranslations(); refreshBests(); }
@@ -1184,25 +1479,66 @@
       if(loadBoxEl) loadBoxEl.classList.add('ready');
       if(btnPlayEl) btnPlayEl.disabled=false;
       if(btnFreshEl) btnFreshEl.disabled=false;
+      if(btnDailyEl) btnDailyEl.disabled=false;
       refreshBests();
       console.log('ASSETS READY:', loadDone+'/'+LOAD_TOTAL);
     }
   }
   function markLoadedTimes(n){ for(let i=0;i<n;i++) markLoaded(); }
 
+  // Tek sutun popup kuyrugu: en fazla 3 satir, her satir 1.0 sn sonra soner.
+  function pushPopupRow(entry){
+    popupRows.push(entry);
+    while(popupRows.length>POPUP_MAX_ROWS){
+      const old=popupRows.shift();
+      if(old){
+        if(old.timer) clearTimeout(old.timer);
+        if(old.el && old.el.remove) old.el.remove();
+        else if(old.el && old.el.parentNode) old.el.parentNode.removeChild(old.el);
+      }
+    }
+    return popupRows.length;
+  }
   function showPopup(text, worldPos, color){
-    const v=worldPos.clone().project(camera);
-    const x=(v.x*0.5+0.5)*window.innerWidth;
-    const y=(-v.y*0.5+0.5)*window.innerHeight;
+    const col=document.getElementById('popupColumn');
+    if(!col) return;
     const el=document.createElement('div');
     el.className='popup';
     el.textContent=text;
     el.style.color=color||'#ff5a66';
-    el.style.left=(x-20)+'px';
-    el.style.top=(y-20)+'px';
-    document.body.appendChild(el);
-    requestAnimationFrame(()=>{ el.style.transform='translateY(-70px)'; el.style.opacity='0'; });
-    setTimeout(()=>el.remove(),900);
+    col.appendChild(el);
+    const entry={el:el, ttl:POPUP_TTL_MS, born:Date.now(), timer:0};
+    entry.timer=setTimeout(function(){
+      const idx=popupRows.indexOf(entry);
+      if(idx>=0) popupRows.splice(idx,1);
+      if(el.remove) el.remove(); else if(el.parentNode) el.parentNode.removeChild(el);
+    }, POPUP_TTL_MS);
+    pushPopupRow(entry);
+  }
+  // Patlama flasi: tum ekran degil, patlama merkezinin cevresinde kucuk radyal parlama (200 ms).
+  function triggerExplosionFlash(worldPos){
+    const el=document.getElementById('explosionFlash');
+    if(!el) return;
+    let x=window.innerWidth*0.5, y=window.innerHeight*0.5;
+    try{
+      if(worldPos && worldPos.clone && camera && camera.updateMatrixWorld){
+        camera.updateMatrixWorld(true);
+        const v=worldPos.clone().project(camera);
+        x=(v.x*0.5+0.5)*window.innerWidth;
+        y=(-v.y*0.5+0.5)*window.innerHeight;
+      }
+    }catch(e){}
+    const size=Math.max(96, Math.min(EXPLOSION_FLASH_SIZE, Math.round(Math.min(window.innerWidth,window.innerHeight)*0.42)));
+    el.style.left=Math.round(x)+'px';
+    el.style.top=Math.round(y)+'px';
+    el.style.width=size+'px';
+    el.style.height=size+'px';
+    el.style.marginLeft=(-size/2)+'px';
+    el.style.marginTop=(-size/2)+'px';
+    el.style.opacity='1';
+    el.classList.add('on');
+    clearTimeout(el._flashTimer);
+    el._flashTimer=setTimeout(function(){ el.classList.remove('on'); el.style.opacity='0'; }, EXPLOSION_FLASH_MS);
   }
 
   function burst(pos, color, count){
@@ -2157,6 +2493,42 @@
     { mode:'explosive', title:'chapter.explosiveLine',   theme:'fog',    roof:'center', layout:'explosive', mission:{type:'barrel2',   target:2, label:'mission.barrel2'} },
     { mode:'boss',      title:'chapter.armoredBoss', theme:'night',  roof:'high',   layout:'open',      mission:{type:'headshots', target:2, label:'mission.headshots2'} }
   ];
+  // Gunluk Gorev plani: ayni tarih (YYYYMMDD) herkes icin birebir ayni dizilis/model/varil/ruzgar.
+  function dailyPlan(dateStr){
+    const seed=dailySeed(dateStr);
+    const rng=mulberry32(seed);
+    const modes=['classic','crossroad','explosive','gold_rush'];
+    const mode=modes[Math.floor(rng()*modes.length)];
+    const theme=(mode==='crossroad')?'night':((mode==='explosive')?'fog':'sunset');
+    const roof=(mode==='crossroad')?'right':((mode==='gold_rush')?'high':((mode==='explosive')?'center':'left'));
+    const layout=(mode==='crossroad')?'crossroad':((mode==='explosive')?'explosive':'standard');
+    const civ=(mode==='explosive')?['lis','sam']:((rng()<0.5)?['sam']:['lis']);
+    const types=['zombieBasic','zombieArm','zombieRibcage','zombieChubby'];
+    const count=6+Math.floor(rng()*4);
+    const zs=[];
+    for(let i=0;i<count;i++){
+      const type=types[Math.floor(rng()*types.length)];
+      const fast=(type!=='zombieChubby') && (rng()<0.35);
+      zs.push({type:type, fast:fast, gold:false, hp:(type==='zombieChubby')?2:1});
+    }
+    const barrels=(mode==='explosive')?3:((mode==='classic')?(1+Math.floor(rng()*2)):1);
+    const tubes=(mode==='explosive')?(2+Math.floor(rng()*2)):((rng()<0.4)?1:0);
+    const clusters=(mode==='explosive')?[[-5.0,-25.0],[0.0,-31.5],[5.0,-38.0]]:undefined;
+    const crossingGold=(mode==='gold_rush');
+    const goldCount=crossingGold?(2+Math.floor(rng()*2)):0;
+    const windSpeed=Math.round((0.6+rng()*2.0)*1000)/1000;
+    const windAngle=Math.round(rng()*Math.PI*2*1000)/1000;
+    const ammo=9+Math.floor(rng()*4)+((mode==='explosive')?2:0);
+    return {
+      mode:mode, title:'chapter.daily', theme:theme, roof:roof, layout:layout,
+      civ:civ, zombies:zs, barrels:barrels, tubes:tubes, wind:windSpeed, windAngle:windAngle, ammo:ammo,
+      pairMode:(mode==='crossroad')?'singlefile':'normal', crossingGold:crossingGold, goldCount:goldCount,
+      lightning:(theme==='night'), boss:false, dualBoss:false,
+      clusters:clusters, explosiveClusters:clusters, clusterPositions:clusters,
+      mission:{type:'headshots',target:2,label:'mission.headshots2'},
+      dailyDate:dateStr
+    };
+  }
   function chapterPlan(n){
     n=Math.max(1, n|0);
     const base=[
@@ -2692,60 +3064,84 @@
     redFlashEl.classList.add('on');
     setTimeout(()=>{ redFlashEl.classList.remove('on'); }, 650);
   }
-  function startChapter(n){
+  function startChapter(n, opts){
     if(!assetsReady) return;
+    const isDaily=!!(opts && opts.daily);
+    dailyMode=isDaily;
+    if(isDaily){
+      dailyCurrentDate=(opts && opts.date) || dailyCurrentDate || getLocalDateStr();
+      if(dailyState.lastAttemptDate!==dailyCurrentDate){ dailyState.lastAttemptDate=dailyCurrentDate; dailyState.lastResult=null; saveDailyState(); }
+    }
     ensureAudio(); sfxClick();
     clearTransient();
     paused=false;
     if(pauseScreenEl) pauseScreenEl.classList.add('hidden');
     chapter=Math.max(1, n|0);
-    const plan=chapterPlan(chapter);
-    gameMode='protect';
-    score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0;
-    comboCount=0; pierceReady=false; aimAlignCount=0;
-    currentModeType=plan.mode||'classic';
-    currentLightning=!!plan.lightning; lightningTimer=4.5+Math.random()*3; lightningFlashT=0;
-    shotCounter=0; shieldsLeft=upgLvl('shield'); winBannerSuffix='';
-    currentMission=plan.mission||null; missionDone=false; barrelKillsChapter=0; pierceX2Done=false;     goldKilledChapter=false; goldKilledCount=0;
-    chapterEnding=false; pendingLose=null; currentStars=0;
-    lastCivDeathReason='';
-    gameTime=0;
-    const magBonus=upgLvl('mag')*2;
-    const supplyAmmoBonus=Math.min(6, (supply.ammo||0)*2);
-    bulletsLeft=plan.ammo+magBonus+supplyAmmoBonus;
-    shieldsLeft=Math.min(6, upgLvl('shield')+(supply.shield||0));
-    if(plan && typeof plan.goldCount==='number') plan.goldCount=Math.min(6, plan.goldCount+(supply.gold||0));
-    wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
-    applyAtmosphere(plan.theme||'sunset');
-    applyRoofAngle(plan.roof||'center');
-    applyEnvLayout(plan.layout||'standard');
-    spawnChapter(plan);
-    updateMissionBadge();
-    renderUpgradeBadges();
-    const gBack=new THREE.Vector3(Math.sin(BASE_YAW)*5.5, 4.2, Math.cos(BASE_YAW)*5.5);
-    const gLook=new THREE.Vector3(ROOF_ANGLES[currentRoofAngle].look[0], ROOF_ANGLES[currentRoofAngle].look[1], ROOF_ANGLES[currentRoofAngle].look[2]);
-    const gLookStart=gLook.clone().add(new THREE.Vector3(0, ROOF_Y-2.0, 5.0));
-    roofGlide={t:0,dur:0.8,start:MAIN_CAM_POS.clone().add(gBack),end:MAIN_CAM_POS.clone(),lookStart:gLookStart,lookEnd:gLook};
-    camera.position.copy(roofGlide.start); camera.lookAt(roofGlide.lookStart); camera.fov=getBaseFov()+6; camera.updateProjectionMatrix();
-    updateHUD();
-    menuEl.classList.add('hidden'); endEl.classList.add('hidden');
-    hudEl.classList.remove('hidden');
-    window._mode='playing';
-    renderUpgradeBadges();
-    showFirstShotGuide();
-    const mutBadge=document.getElementById('mutatorBadge');
-    if(mutBadge){
-      const ms=plan.mutators||[];
-      if(ms.length && chapter>=11){ mutBadge.textContent=ms.map(m=>t('mutator.'+m+'.name')).join(' · '); mutBadge.classList.remove('hidden'); }
-      else { mutBadge.classList.add('hidden'); mutBadge.textContent=''; }
+    const plan=isDaily ? dailyPlan(dailyCurrentDate) : chapterPlan(chapter);
+    function _runStart(){
+      gameMode='protect';
+      score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0; chapterHeadshots=0; hitStopT=0;
+      comboCount=0; pierceReady=false; aimAlignCount=0;
+      currentModeType=plan.mode||'classic';
+      currentLightning=!!plan.lightning; lightningTimer=4.5+Math.random()*3; lightningFlashT=0;
+      shotCounter=0; winBannerSuffix='';
+      currentMission=plan.mission||null; missionDone=false; barrelKillsChapter=0; pierceX2Done=false;     goldKilledChapter=false; goldKilledCount=0;
+      chapterEnding=false; pendingLose=null; currentStars=0;
+      lastCivDeathReason='';
+      gameTime=0;
+      if(isDaily){
+        bulletsLeft=plan.ammo;
+        shieldsLeft=0;
+        wind={speed:Math.max(0,plan.wind), angle:(typeof plan.windAngle==='number'?plan.windAngle:0)};
+      } else {
+        const magBonus=upgLvl('mag')*2;
+        const supplyAmmoBonus=Math.min(6, (supply.ammo||0)*2);
+        bulletsLeft=plan.ammo+magBonus+supplyAmmoBonus;
+        shieldsLeft=Math.min(6, upgLvl('shield')+(supply.shield||0));
+        if(plan && typeof plan.goldCount==='number') plan.goldCount=Math.min(6, plan.goldCount+(supply.gold||0));
+        wind={speed:Math.max(0,plan.wind)+Math.random()*0.12, angle:Math.random()*Math.PI*2};
+      }
+      applyAtmosphere(plan.theme||'sunset');
+      applyRoofAngle(plan.roof||'center');
+      applyEnvLayout(plan.layout||'standard');
+      spawnChapter(plan);
+      updateMissionBadge();
+      renderUpgradeBadges();
+      const gBack=new THREE.Vector3(Math.sin(BASE_YAW)*5.5, 4.2, Math.cos(BASE_YAW)*5.5);
+      const gLook=new THREE.Vector3(ROOF_ANGLES[currentRoofAngle].look[0], ROOF_ANGLES[currentRoofAngle].look[1], ROOF_ANGLES[currentRoofAngle].look[2]);
+      const gLookStart=gLook.clone().add(new THREE.Vector3(0, ROOF_Y-2.0, 5.0));
+      roofGlide={t:0,dur:0.8,start:MAIN_CAM_POS.clone().add(gBack),end:MAIN_CAM_POS.clone(),lookStart:gLookStart,lookEnd:gLook};
+      camera.position.copy(roofGlide.start); camera.lookAt(roofGlide.lookStart); camera.fov=getBaseFov()+6; camera.updateProjectionMatrix();
+      updateHUD();
+      menuEl.classList.add('hidden'); endEl.classList.add('hidden');
+      hudEl.classList.remove('hidden');
+      window._mode='playing';
+      renderUpgradeBadges();
+      showFirstShotGuide();
+      const mutBadge=document.getElementById('mutatorBadge');
+      if(mutBadge){
+        const ms=plan.mutators||[];
+        if(ms.length && chapter>=11){ mutBadge.textContent=ms.map(m=>t('mutator.'+m+'.name')).join(' · '); mutBadge.classList.remove('hidden'); }
+        else { mutBadge.classList.add('hidden'); mutBadge.textContent=''; }
+      }
+      showBanner(isDaily ? t('daily.banner',{date:formatDailyDate(dailyCurrentDate)}) : (t('game.level')+' '+chapter+' — '+t(plan.title)));
+      const civNames=[];
+      for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
+      console.log('CHAPTER START:', chapter, 'mod='+currentModeType+(isDaily?' DAILY':''), 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
     }
-    showBanner(t('game.level')+' '+chapter+' — '+t(plan.title));
-    const civNames=[];
-    for(const t of targets){ if(t.userData.type==='civilian') civNames.push(t.userData.name); }
-    console.log('CHAPTER START:', chapter, 'mod='+currentModeType, 'tema='+plan.title, 'atm='+currentTheme, 'cati='+currentRoofAngle, 'duzen='+currentLayout, 'siviller='+civNames.join(','), 'zombiler='+zombieTotal, 'mermi='+bulletsLeft, 'ruzgar='+wind.speed.toFixed(2));
+    if(isDaily){
+      // Gunluk modda tum yerlesim/hiz/ruzgar tarih tohumundan deterministik gelsin.
+      const _origRand=Math.random;
+      const _rng=mulberry32(dailySeed(dailyCurrentDate));
+      Math.random=function(){ return _rng(); };
+      try { _runStart(); }
+      finally { Math.random=_origRand; }
+    } else {
+      _runStart();
+    }
   }
   function updateHUD(){
-    if(chapterVal) chapterVal.textContent = (chapter>=11) ? (chapter+' ∞') : chapter;
+    if(chapterVal) chapterVal.textContent = dailyMode ? formatDailyDate(dailyCurrentDate).slice(5) : ((chapter>=11) ? (chapter+' ∞') : chapter);
     if(zombieVal) zombieVal.textContent=aliveZombieCount();
     if(ammoVal) ammoVal.textContent=bulletsLeft;
     if(scoreVal) scoreVal.textContent=score;
@@ -2769,9 +3165,16 @@
       if(!pierceBadgeEl.classList.contains('ready')){ pierceBadgeEl.classList.add('ready'); pierceBadgeEl.innerHTML=t('hud.pierceReady'); }
     } else {
       const dots=comboCount>=2?'●●':(comboCount>=1?'●○':'○○');
-      const html='<span class="pbLabel">KOMBO</span> <span class="pbDots">'+dots+'</span>';
+      const html='<span class="pbLabel">'+t('hud.combo')+'</span> <span class="pbDots">'+dots+'</span>';
       if(pierceBadgeEl.classList.contains('ready') || pierceBadgeEl.innerHTML!==html){ pierceBadgeEl.classList.remove('ready'); pierceBadgeEl.innerHTML=html; }
     }
+  }
+  // Bolum basina headshot sayaci: ayni zombi (ornek cok vuruslu boss) birden fazla sayilmaz.
+  function noteChapterHeadshot(target){
+    if(!target || !target.userData) return;
+    if(target.userData.headshotCounted) return;
+    target.userData.headshotCounted=true;
+    chapterHeadshots++;
   }
   // Gecerli zombi isabeti (Chubby ilk govde vurusu dahil) sarji artirir; headshot dogrudan hazir eder.
   function registerZombieHit(isHeadshot){
@@ -2840,6 +3243,11 @@
     chapterEnding=true;
     sfxChapterClear();
     if(bulletCam && bulletCam.active) endBulletCam(true);
+    if(dailyMode){
+      console.log('DAILY CLEAR:', dailyCurrentDate, 'score='+score, 'heads='+chapterHeadshots);
+      showEndScreen(true, null);
+      return;
+    }
     if(chapter>bestChapter) bestChapter=chapter;
     if(currentModeType==='boss' && chapter>=5) unlockAchievement('ilk_boss');
     if(pierceX2Done) unlockAchievement('delici_usta');
@@ -2863,13 +3271,42 @@
     particles.forEach(p=>scene.remove(p.mesh)); particles=[];
     gibs.forEach(g=>{ if(g.mat) g.mat.dispose(); scene.remove(g.mesh); }); gibs=[];
     hudEl.classList.add('hidden'); scopeEl.classList.remove('on');
+    tutorialOnChapterEnd();
     if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden');
-    const prevBestScore=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
     let isRecord=false;
-    if(win && score>prevBestScore){ storeSet('762mermi_best_score', String(score)); isRecord=true; bestScore=score; }
-    if(win && chapter>bestChapter){ bestChapter=chapter; }
-    saveProgress();
-    if(win){
+    if(!dailyMode){
+      const prevBestScore=parseInt(storeGet('762mermi_best_score')||'0',10)||0;
+      if(win && score>prevBestScore){ storeSet('762mermi_best_score', String(score)); isRecord=true; bestScore=score; }
+      if(win && chapter>bestChapter){ bestChapter=chapter; }
+      saveProgress();
+    } else {
+      // Gunluk sonuc: kampanya kaydini/bolumunu/yukseltmelerini ezmez.
+      const today=dailyCurrentDate||getLocalDateStr();
+      if(win){
+        dailyState.streak=computeDailyStreakOnWin({lastWinDate:dailyState.lastWinDate, streak:dailyState.streak}, today);
+        dailyState.lastWinDate=today;
+        dailyState.bestScore=Math.max(dailyState.bestScore||0, score||0);
+      }
+      dailyState.lastAttemptDate=today;
+      dailyState.lastResult={date:today, win:!!win, score:score||0, headshots:chapterHeadshots||headshots||0, reason:win?'':(reason||'')};
+      saveDailyState();
+      endScreenIsDaily=true;
+      lastEndCardData={kind:'daily', win:!!win, date:today, score:score||0, headshots:chapterHeadshots||headshots||0};
+    }
+    if(dailyMode){
+      currentStars=0;
+      endTitleEl.textContent=win?t('daily.winTitle'):(reason||t('daily.loseTitle'));
+      endTitleEl.className=win?'win':'lose';
+      if(endDebugLineEl) endDebugLineEl.classList.add('hidden');
+      starsEl.classList.add('hidden');
+      if(endMissionRowEl) endMissionRowEl.classList.add('hidden');
+      if(endAmmoRowEl) endAmmoRowEl.classList.add('hidden');
+      btnNextEl.classList.add('hidden');
+      btnRetryEl.classList.add('hidden');
+      btnRestartEl.classList.add('hidden');
+      if(endChapterLabel) endChapterLabel.textContent=t('daily.rowLabel');
+      endChapterEl.textContent=formatDailyDate(dailyCurrentDate||getLocalDateStr());
+    } else if(win){
       const hs3=Math.ceil(zombieTotal*0.5), hs2=Math.ceil(zombieTotal*0.3);
       let stars=1;
       if(headshots>=hs2 || bulletsLeft>=2) stars=2;
@@ -2909,22 +3346,33 @@
       btnRetryEl.classList.remove('hidden');
       btnRestartEl.classList.remove('hidden');
     }
-    endChapterEl.textContent=chapter;
+    if(!dailyMode){
+      endScreenIsDaily=false;
+      if(endChapterLabel) endChapterLabel.textContent=t('end.chapter');
+      endChapterEl.textContent=chapter;
+      lastEndCardData={kind:'chapter', chapter:chapter, score:score||0, headshots:chapterHeadshots||headshots||0};
+    }
     endScoreEl.textContent=score;
-    endHeadsEl.textContent=headshots;
+    endHeadsEl.textContent=chapterHeadshots||headshots;
     if(isRecord) newRecordEl.classList.remove('hidden'); else newRecordEl.classList.add('hidden');
+    if(lastEndCardData) drawScoreCardPreview(lastEndCardData);
     refreshBests();
     endEl.classList.remove('hidden');
-    console.log('CHAPTER RESULT: '+(win?'win':'lose')+', chapter='+chapter+', reason='+(reason||'-')+', score='+score+', stars='+(win?currentStars:0)+', heads='+headshots+', ammoLeft='+bulletsLeft);
+    console.log('CHAPTER RESULT: '+(win?'win':'lose')+', chapter='+chapter+', reason='+(reason||'-')+', score='+score+', stars='+(win?currentStars:0)+', heads='+headshots+', chapterHeads='+chapterHeadshots+', ammoLeft='+bulletsLeft);
   }
   function goMenu(){
     sfxClick();
+    if(dailyMode && dailyState.lastAttemptDate && !(dailyState.lastResult && dailyState.lastResult.date===dailyState.lastAttemptDate)){
+      dailyState.lastResult={date:dailyState.lastAttemptDate, win:false, score:score||0, headshots:chapterHeadshots||0, reason:''};
+      saveDailyState();
+    }
     clearTransient();
     hudEl.classList.add('hidden'); endEl.classList.add('hidden'); scopeEl.classList.remove('on');
     menuEl.classList.remove('hidden');
     if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden');
     if(pauseScreenEl) pauseScreenEl.classList.add('hidden');
     paused=false;
+    dailyMode=false; endScreenIsDaily=false; lastEndCardData=null;
     window._mode='menu';
     renderUpgradeBadges();
     refreshBests();
@@ -3315,10 +3763,30 @@
     endBulletCam(true);
   }
   function trySkipBulletCam(){ if(!(bulletCam&&bulletCam.active)) return false; camSkipGuardUntil=performance.now()+280; skipBulletCam(); return true; }
+  // Akilli Olum Kamerasi karari (saf fonksiyon): sadece bitiris son dusman / boss_kill,
+  // Delici >=2 hedef, patlayici (varil/tup/Patlayici Uc) oldurmelerinde acilir.
+  function decideBulletCamTrigger(ctx){
+    if(!ctx) return null;
+    if(ctx.wasPierce){
+      const nZ=ctx.pierceEnemyHits||0;
+      const nB=ctx.pierceBarrelHits||0;
+      if(nZ>=2 || (nZ>=1 && nB>=1)) return 'collateral';
+    }
+    if(!ctx.hasHit) return null;
+    if(ctx.targetType==='enemy'){
+      if(ctx.isBoss) return ctx.bossLethal ? 'boss_kill' : null;
+      if(!ctx.lethal) return null;
+      if(ctx.explodes || ctx.shotExplosive) return 'explosive';
+      if(ctx.aliveOthers===0) return 'last_enemy';
+      return null;
+    }
+    if(ctx.barrelKills>0) return 'explosive';
+    return null;
+  }
   function fire(){
     if(window._mode!=='playing') return;
     if(!aimActive) return;
-    hideFirstShotGuide();
+    tutorialOnFire();
     const dir=new THREE.Vector3();
     camera.updateMatrixWorld(true);
     camera.getWorldDirection(dir);
@@ -3339,31 +3807,42 @@
     // Akilli tetikleme: gercek mermi hareket etmeden once sonucu ongor.
     const pred=simulateShot(origin,vel,wasPierce);
     const allHits=(wasPierce && pred.hits && pred.hits.length)?pred.hits:(pred.hit?[pred.hit]:[]);
-    // Bullet-Cam: BOSS_KILL, HEADSHOT, son zombi, altin zombi, zombi ucuran varil, COLLATERAL.
-    // Sivil vurusu ve Chubby/Boss'un ilk govde vurusu Bullet-Cam acmaz.
+    // Akilli Bullet-Cam: rutin tekil zombi/headshot vuruslarinda ACILMAZ.
     let trigger=null;
-    if(wasPierce && allHits.length){
-      const nZ=allHits.filter(h=>h.target.userData && h.target.userData.type==='enemy').length;
-      const nB=allHits.filter(h=>h.target.userData && h.target.userData.explodes).length;
-      if(nZ>=2 || (nZ>=1 && nB>=1)) trigger='collateral';
-    }
-    if(!trigger && allHits.length){
+    if(allHits.length){
       const lastHit=allHits[allHits.length-1];
       const ht=lastHit.target, hu=ht.userData||{};
       const isEnemy=hu.type==='enemy';
       const isBarrel=!!hu.explodes;
-      if(isEnemy && hu.boss){
-        const dmg=(lastHit.part==='HEAD' || wasPierce)?2:1;
-        if((hu.hp||5)-dmg<=0) trigger='boss_kill';
-      } else if(isEnemy){
-        if(lastHit.part==='HEAD') trigger='headshot';
-        else if(isBarrel && barrelKillCount(lastHit.point, ht)>0) trigger='barrel';
-        else if((hu.hp||1)>1) trigger=null;
-        else if(hu.gold) trigger='gold';
-        else if(aliveZombieCount(ht)===0) trigger='last_enemy';
-      } else if(isBarrel && barrelKillCount(lastHit.point, ht)>0){
-        trigger='barrel';
+      const isHeadHit=(lastHit.part==='HEAD');
+      let nZ=0, nB=0;
+      if(wasPierce){
+        for(const h of allHits){
+          const uh=(h.target && h.target.userData)||{};
+          if(uh.type==='enemy') nZ++;
+          if(uh.explodes) nB++;
+        }
       }
+      const bctx={
+        wasPierce:wasPierce, hasHit:true,
+        targetType:isEnemy?'enemy':(isBarrel?'barrel':'other'),
+        pierceEnemyHits:nZ, pierceBarrelHits:nB,
+        isBoss:!!(isEnemy && hu.boss), bossLethal:false,
+        lethal:false, explodes:isBarrel, shotExplosive:!!shot.explosive,
+        aliveOthers:aliveZombieCount(ht),
+        barrelKills:(isBarrel && !isEnemy) ? barrelKillCount(lastHit.point, ht) : 0
+      };
+      if(isEnemy){
+        if(hu.boss){
+          const dmg=(isHeadHit || wasPierce)?2:1;
+          bctx.bossLethal=((hu.hp||5)-dmg<=0);
+          bctx.lethal=bctx.bossLethal;
+        } else {
+          bctx.lethal=!!(isHeadHit || wasPierce || (hu.hp||1)<=1);
+          if(bctx.lethal && (hu.explodes || hu.tube)) bctx.explodes=true;
+        }
+      }
+      trigger=decideBulletCamTrigger(bctx);
     }
     if(!trigger){
       const trailGeom=new THREE.BufferGeometry();
@@ -3468,6 +3947,7 @@
     lastMoveTime=performance.now()/1000;
     holdStillTime=0;
     scopeEl.classList.add('on');
+    tutorialOnHold();
     try{ e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); }catch(err){}
   }
   function onPointerMove(e){
@@ -3779,7 +4259,8 @@
         burst(center, 0xff4444, 14);
         burst(center, 0x222630, 10);
         showPopup((isHeadshot?t('popup.armorCrit',{dmg:dmg,hp:u.hp,max:u.maxHp}):t('popup.armor',{dmg:dmg,hp:u.hp,max:u.maxHp})), center, isHeadshot?'#ffd700':'#ffb020');
-        sfxHit();
+        if(isHeadshot) sfxHeadshotImpact(); else sfxHit();
+        if(!(opts && opts.fromBulletCam)){ triggerHitStop(HITSTOP_MS); triggerShake(isHeadshot?0.08:0.05,0.12); }
         navigator.vibrate?.(20);
         triggerShake(0.12,0.2);
         hitmarkerEl.classList.add('show');
@@ -3787,7 +4268,7 @@
         hits++; combo++; if(combo>bestCombo) bestCombo=combo;
         comboMult=Math.min(3.0,1+combo*0.1);
         score+=Math.round(120*dmg*comboMult);
-        if(isHeadshot) headshots++;
+        if(isHeadshot){ headshots++; noteChapterHeadshot(hitTarget); }
         registerZombieHit(isHeadshot);
         updateMissionBadge();
         // Patlayici Uc: boss vurusunda da (olumcul olmayan) guvenli mini patlama.
@@ -3800,6 +4281,7 @@
       burst(center, 0xff6600, 28);
       burst(center, 0x222630, 18);
       sfxBossKill();
+      triggerExplosionFlash(center);
       triggerShake(0.25,0.32);
       showPopup(t('popup.bossDown'), center.clone().add(new THREE.Vector3(0,0.6,0)), '#ffd700');
     }
@@ -3820,8 +4302,9 @@
       if(u.ringMat) u.ringMat.color.setHex(0xff9f1c);
       playZombieHitReact(hitTarget);
       console.log('SHOT result: BODY (TANK ARMOR), '+tName+', hp='+u.hp+'/'+u.maxHp+', hitY='+hit.point.y.toFixed(2));
-      showPopup('TANK '+u.hp+'/'+u.maxHp, center, '#ffb020');
+      showPopup(t('popup.tank',{hp:u.hp,max:u.maxHp}), center, '#ffb020');
       sfxHit(); burst(center, 0x333333, 10);
+      if(!(opts && opts.fromBulletCam)){ triggerHitStop(HITSTOP_MS); triggerShake(0.04,0.1); }
       navigator.vibrate?.(12);
       hitmarkerEl.classList.add('show');
       setTimeout(()=>hitmarkerEl.classList.remove('show'),180);
@@ -3878,24 +4361,27 @@
     const isTube=isEnemy && !!u.tube;
     if(isBarrel){
       hitTarget.visible=false;
-      if(isTube && isHeadshot){ headshots++; bulletsLeft++; gained+=Math.round((u.value||0)*0.5); }
+      if(isTube && isHeadshot){ headshots++; noteChapterHeadshot(hitTarget); bulletsLeft++; gained+=Math.round((u.value||0)*0.5); }
       burst(center, 0xff6600, 22);
       burst(center, 0x555555, 12);
       sfxBigExplosion();
+      triggerExplosionFlash(center);
       triggerShake(0.2,0.28);
       const boom=applyBarrelExplosion(center, hitTarget);
       gained+=boom.score;
-      showPopup('BUM! +'+gained, center, '#ffaa33');
+      showPopup(t('popup.boom')+' +'+gained, center, '#ffaa33');
       if(isTube && isHeadshot) showPopup(t('popup.plusAmmo'), center.clone().add(new THREE.Vector3(0,0.45,0)), '#7cff8a');
     } else if(isEnemy){
       if(isHeadshot){
         const hsMult=getScoreBonusMult();
         gained=Math.round((u.value + Math.round(u.value*0.5))*hsMult);
         headshots++;
+        noteChapterHeadshot(hitTarget);
         bulletsLeft++; // HEADSHOT bonus mermisi
-        showPopup('HEADSHOT! +'+gained, center, '#ffd700');
+        showPopup(t('popup.headshot')+' +'+gained, center, '#ffd700');
         showPopup(t('popup.plusAmmo'), center.clone().add(new THREE.Vector3(0,0.45,0)), '#7cff8a');
         sfxHeadshotImpact();
+        if(!(opts && opts.fromBulletCam)){ triggerHitStop(HITSTOP_MS); triggerShake(0.06,0.12); }
         console.log('AMMO BONUS: headshot +1 ->', bulletsLeft);
       } else if(pierceTank){
         showPopup(t('popup.pierce'), center, '#ffb020');
@@ -3909,6 +4395,7 @@
         }
         else showPopup('+'+gained, center, '#ff5a66');
         sfxHit();
+        if(!(opts && opts.fromBulletCam)){ triggerHitStop(HITSTOP_MS); triggerShake(0.025,0.08); }
       }
       if(isHeadshot && u.gold){ goldKilledCount++; goldKilledChapter=true; }
       burst(center, 0xff3333, 14);
@@ -3928,7 +4415,7 @@
     score+=gained;
     combo++; if(combo>bestCombo) bestCombo=combo;
     comboMult=Math.min(3.0,1+combo*0.1);
-    if(combo>=2) showPopup('KOMBO x'+comboMult.toFixed(1), center.clone().add(new THREE.Vector3(0,0.95,0)), '#ffd700');
+    if(combo>=2) showPopup(t('popup.combo',{n:comboMult.toFixed(1)}), center.clone().add(new THREE.Vector3(0,0.95,0)), '#ffd700');
     if(isEnemy) registerZombieHit(isHeadshot);
     updateMissionBadge();
     // Collateral: delici merminin 2. (ve 3.) hedefi vuruldu.
@@ -4202,7 +4689,7 @@
       const cp=new THREE.Vector3(); t.getWorldPosition(cp);
       if(Math.hypot(cp.x-pos.x, cp.z-pos.z)<=2.8){
         score+=150;
-        showPopup('SON ANDA! +150', pos.clone().add(new THREE.Vector3(0,0.7,0)), '#7cff8a');
+        showPopup(t('popup.lastSecond')+' +150', pos.clone().add(new THREE.Vector3(0,0.7,0)), '#7cff8a');
         sfxHeadshotImpact();
         unlockAchievement('son_anda');
         break;
@@ -4212,6 +4699,7 @@
   // Patlayici Uc mini patlamasi: sadece zombi/Boss, siviller ve variller etkilenmez.
   function triggerUpgradeSplash(center, hitTarget){
     center=center.clone();
+    triggerExplosionFlash(center);
     burst(center, 0xffd700, 18);
     shockRing(center, 0xffd700, 3.2);
     showPopup(t('popup.miniExplosion'), center.clone().add(new THREE.Vector3(0,0.65,0)), '#ffd700');
@@ -4250,6 +4738,7 @@
     chainDepth=chainDepth||0;
     ignoreCivilians=!!ignoreCivilians;
     const RADIUS=6.5;
+    triggerExplosionFlash(center);
     shockRing(center, 0xff6600, RADIUS);
     const _splashType=(barrel && barrel.userData && barrel.userData.tube)?'tube':'barrel';
     let killed=0, scoreGain=0;
@@ -4283,7 +4772,7 @@
         const bp=ch.pos.clone(); bp.y+=0.6;
         burst(bp, 0xff6600, 14);
         burst(bp, 0x555555, 8);
-        showPopup('BUM!', bp, '#ffaa33');
+        showPopup(t('popup.boom'), bp, '#ffaa33');
         sfxBigExplosion();
         const sub=applyBarrelExplosion(ch.pos, ch.t, chainDepth+1, ignoreCivilians);
         killed+=sub.killed; scoreGain+=sub.score;
@@ -4502,7 +4991,7 @@
             nz.position.x+=dx*4.2; nz.position.z+=dz*4.2;
             nz.userData.stunT=1.2;
             burst(cv.position.clone().add(new THREE.Vector3(0,1.0,0)), 0x38bdf8, 16);
-            showPopup('KALKAN!', cv.position.clone().add(new THREE.Vector3(0,2.2,0)), '#38bdf8');
+            showPopup(t('popup.shield'), cv.position.clone().add(new THREE.Vector3(0,2.2,0)), '#38bdf8');
             sfxShieldBounce();
             console.log('SHIELD SAVED:', cv.userData.name, 'shieldsLeft='+shieldsLeft);
           } else {
@@ -4911,6 +5400,14 @@
     if(dt>0.1) dt=0.1;
     const scaledDt=dt*timeScale;
     const modeNow=window._mode;
+    if(hitStopT>0){
+      hitStopT=Math.max(0, hitStopT - rawDt);
+      if(modeNow==='playing' && !chapterEnding && !(bulletCam && bulletCam.active)){
+        updateCamera();
+        renderer.render(scene,camera);
+        return;
+      }
+    }
     if(modeNow==='playing'){
       const camOn=!!(bulletCam && bulletCam.active);
       // Sinematik zaman cizelgesi gercek zamanda aksin; dusuk FPS'te 0.1 sn kirpma onu yavaslatmasin.
@@ -4965,7 +5462,7 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: endless-v9\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
+        debugStripEl.textContent='BUILD: feedback-pack-v10\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none');
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
@@ -5036,6 +5533,7 @@
   loop();
 
   btnPlayEl.addEventListener('click',()=>{ startChapter(parseInt(btnPlayEl.dataset.chapter||'1',10)||1); });
+  if(btnDailyEl) btnDailyEl.addEventListener('click', function(){ sfxClick(); startDaily(); });
   btnFreshEl.addEventListener('click',()=>{ resetUpgrades(); resetSupply(); startChapter(1); });
   btnNextEl.addEventListener('click',()=>{ sfxClick(); openUpgradeScreen(); });
   btnRetryEl.addEventListener('click',()=>{ sfxClick(); startChapter(chapter); });
@@ -5047,7 +5545,7 @@
   if(btnRestartChapterEl) btnRestartChapterEl.addEventListener('click', function(){ sfxClick(); restartChapterFromPause(); });
   if(btnPauseMenuEl) btnPauseMenuEl.addEventListener('click', function(){ sfxClick(); goMenuFromPause(); });
   if(btnSharePauseEl) btnSharePauseEl.addEventListener('click', function(){ sfxClick(); shareScore(btnSharePauseEl); });
-  if(btnShareEndEl) btnShareEndEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareEndEl); });
+  if(btnShareEndEl) btnShareEndEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareEndEl, lastEndCardData); });
   if(btnShareMenuEl) btnShareMenuEl.addEventListener('click', function(){ sfxClick(); shareScore(btnShareMenuEl); });
   function handleResize(){
     const _w=Math.max(1, canvas.clientWidth||window.innerWidth);
@@ -5084,7 +5582,9 @@
     assets: function(){ return { ready:assetsReady, done:loadDone, total:LOAD_TOTAL, templates:Object.keys(gltfTemplates).length, envLoaded:envLoadedCount, envTotal:envTotal, envSettled:envSettled, envFailed:envFailed, colliders:propColliders.length }; },
     colliders: function(){ return propColliders; },
     playerChar: function(){ return playerChar; },
-    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, zombies:aliveZombieCount(), zombieTotal:zombieTotal, wind:wind.speed, stars:currentStars, pierceReady:pierceReady, comboCount:comboCount, align:aimAlignCount, alignText:(alignHintEl && !alignHintEl.classList.contains('hidden'))?alignHintEl.textContent:'', crosshairGold:!!(crosshairEl && crosshairEl.classList.contains('pierce')) }; },
+    state: function(){ return { mode:window._mode, chapter:chapter, ending:chapterEnding, ammo:bulletsLeft, score:score, headshots:headshots, chapterHeadshots:chapterHeadshots, daily:dailyMode, dailyDate:dailyCurrentDate, zombies:aliveZombieCount(), zombieTotal:zombieTotal, wind:wind.speed, stars:currentStars, pierceReady:pierceReady, comboCount:comboCount, align:aimAlignCount, alignText:(alignHintEl && !alignHintEl.classList.contains('hidden'))?alignHintEl.textContent:'', crosshairGold:!!(crosshairEl && crosshairEl.classList.contains('pierce')) }; },
+    daily: function(){ return dailyPlan(getLocalDateStr()); },
+    bulletCamTrigger: decideBulletCamTrigger,
     startChapter: function(n){ startChapter(n); },
     plan: function(n){ return chapterPlan(n); },
     pairs: function(){ return chapterPairs.map(function(p){ return JSON.parse(JSON.stringify(p)); }); }
