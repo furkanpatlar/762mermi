@@ -79,7 +79,7 @@
   #hitmarker::before,#hitmarker::after { content:""; position:absolute; background:var(--red2); }
   #hitmarker::before { left:19px; top:0; width:2px; height:40px; transform:rotate(45deg); }
   #hitmarker::after { left:19px; top:0; width:2px; height:40px; transform:rotate(-45deg); }
-  #endScreen { position:fixed; inset:0; z-index:10; pointer-events:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto;
+  #endScreen { position:fixed; inset:0; z-index:20; pointer-events:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(5,5,7,0.92); text-align:center; overflow-y:auto;
     padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); }
   #endScreen h2 { color:var(--red2); font-size:clamp(28px,6vw,48px); margin:0 0 16px; }
   .summary { background:var(--panel); border:1px solid var(--line); padding:20px 28px; min-width:min(360px,90vw); line-height:2; }
@@ -845,6 +845,7 @@
   const redFlashEl=document.getElementById('redFlash');
   const endTitleEl=document.getElementById('endTitle');
   const endChapterEl=document.getElementById('endChapter');
+  const endChapterLabel=document.getElementById('endChapterLabel');
   const endScoreEl=document.getElementById('endScore');
   const endHeadsEl=document.getElementById('endHeads');
   const endMissionEl=document.getElementById('endMission');
@@ -3348,7 +3349,7 @@
     const plan=isDaily ? dailyPlan(dailyCurrentDate) : chapterPlan(chapter);
     function _runStart(){
       gameMode='protect';
-      score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0; chapterHeadshots=0; hitStopT=0;
+      score=0; combo=0; bestCombo=0; comboMult=1; hits=0; misses=0; headshots=0; chapterHeadshots=0; hitStopT=0; timeScale=1; slowMoTimer=0;
       comboCount=0; pierceReady=false; aimAlignCount=0;
       currentModeType=plan.mode||'classic';
       currentLightning=!!plan.lightning; lightningTimer=4.5+Math.random()*3; lightningFlashT=0;
@@ -3548,13 +3549,14 @@
     // Nisan/zoom, IPTAL, hit-stop ve Bullet-Cam kilidi kesin temizlenir.
     try{
       aimActive=false; aimPointerId=null; focusProgress=0; focused=false; holdStillTime=0; cancelHover=false;
-      hitStopT=0; pendingLose=null;
+      hitStopT=0; pendingLose=null; timeScale=1; slowMoTimer=0;
       scopeEl.classList.remove('on');
       if(cancelEl) cancelEl.classList.remove('hover');
       if(alignHintEl) alignHintEl.classList.add('hidden');
       document.body.classList.remove('bulletcam');
     }catch(e){ setRuntimeErr(e, 'aimCleanup'); }
     try{ hudEl.classList.add('hidden'); }catch(e){ setRuntimeErr(e, 'hudHide'); }
+    try{ if(upgradeScreenEl) upgradeScreenEl.classList.add('hidden'); if(pauseScreenEl) pauseScreenEl.classList.add('hidden'); paused=false; }catch(e){ setRuntimeErr(e, 'overlayHide'); }
     try{ tutorialOnChapterEnd(); }catch(e){ setRuntimeErr(e, 'tutorialOnChapterEnd'); }
     try{ if(firstShotGuideEl) firstShotGuideEl.classList.add('hidden'); }catch(e){}
     let isRecord=false;
@@ -3644,7 +3646,7 @@
     try{ if(lastEndCardData) drawScoreCardPreview(lastEndCardData); }catch(e){ setRuntimeErr(e, 'drawScoreCard'); }
     try{ refreshBests(); }catch(e){ setRuntimeErr(e, 'refreshBests'); }
     // Overlay her kosulda, en ustte ve tiklanabilir acilir.
-    try{ endEl.classList.remove('hidden'); endEl.style.pointerEvents='auto'; endEl.style.zIndex='10'; }catch(e){ setRuntimeErr(e, 'endShow'); }
+    try{ endEl.classList.remove('hidden'); endEl.style.pointerEvents='auto'; endEl.style.zIndex='20'; }catch(e){ setRuntimeErr(e, 'endShow'); }
     console.log('CHAPTER RESULT: '+(win?'win':'lose')+', chapter='+chapter+', reason='+(reason||'-')+', score='+score+', stars='+(win?currentStars:0)+', heads='+headshots+', chapterHeads='+chapterHeadshots+', ammoLeft='+bulletsLeft);
   }
   function goMenu(){
@@ -3885,6 +3887,8 @@
     if(!bc.impactApplied){
       bc.impactApplied=true;
       applyHit(bc.hit, bc.vel, {fromBulletCam:true, pierce:bc.pierce, shot:bc.shot});
+      // Sivil vurulduysa loseChapter -> endBulletCam bullet-cam'i zaten kapatti; sahnayi/eğimi geri kurma.
+      if(!bulletCam || !bulletCam.active) return;
     }
     const C=bc.orbitCenter;
     bc.impactCamPos.copy(camera.position);
@@ -5017,10 +5021,10 @@
   }
   function checkLastSecondBonus(pos){
     if(!pos) return;
-    for(const t of targets){
-      const u=t.userData||{};
+    for(const tg of targets){
+      const u=tg.userData||{};
       if(u.type!=='civilian' || u.hit || u.dead) continue;
-      const cp=new THREE.Vector3(); t.getWorldPosition(cp);
+      const cp=new THREE.Vector3(); tg.getWorldPosition(cp);
       if(Math.hypot(cp.x-pos.x, cp.z-pos.z)<=2.8){
         score+=150;
         showPopup(t('popup.lastSecond')+' +150', pos.clone().add(new THREE.Vector3(0,0.7,0)), '#7cff8a');
@@ -5079,28 +5083,28 @@
     const _splashType=(barrel && barrel.userData && barrel.userData.tube)?'tube':'barrel';
     let killed=0, scoreGain=0;
     const chainTargets=[];
-    for(const t of targets){
-      const u=t.userData||{};
-      if(t===barrel || u.hit || u.dead) continue;
-      const ep=new THREE.Vector3(); t.getWorldPosition(ep);
+    for(const tg of targets){
+      const u=tg.userData||{};
+      if(tg===barrel || u.hit || u.dead) continue;
+      const ep=new THREE.Vector3(); tg.getWorldPosition(ep);
       const dist=Math.hypot(ep.x-center.x, ep.z-center.z);
       if(dist>RADIUS) continue;
       if(u.type==='barrel' || (u.type==='enemy' && u.tube)){
-        chainTargets.push({t:t, pos:ep.clone()});
+        chainTargets.push({t:tg, pos:ep.clone()});
       }
       if(u.type==='enemy'){
-        if(u.hasHelmet) detachHelmet(t, {dir:new THREE.Vector3(0,0,-1), mild:true});
+        if(u.hasHelmet) detachHelmet(tg, {dir:new THREE.Vector3(0,0,-1), mild:true});
         u.hit=true; u.dead=true; u.deathT=0;
         const hp=ep.clone(); hp.y=ep.y+(u.hitH||2)*0.62;
-        spawnRagdoll(t, hp, false, {explosion:true, origin:center.clone()});
-        spawnGibs(hp, t, false);
+        spawnRagdoll(tg, hp, false, {explosion:true, origin:center.clone()});
+        spawnGibs(hp, tg, false);
         killed++; scoreGain+=u.value;
         checkLastSecondBonus(ep.clone());
         showPopup('+'+u.value, hp, '#ffaa33');
         if(u.isRunner){ scoreGain+=75; showPopup(t('popup.runner')+' +75', hp, '#ff9f1c'); }
         burst(hp, 0xff6600, 8);
       } else if(u.type==='barrel'){
-        u.hit=true; t.visible=false; scoreGain+=u.value||120;
+        u.hit=true; tg.visible=false; scoreGain+=u.value||120;
       }
     }
     // Zincirleme patlama: menzildeki diger varil veya tuplu zombiler de patlar.
@@ -5118,10 +5122,10 @@
     }
     // Patlama menzilinde sivil kaldiysa o da hasar alir / bolum kaybedilir.
     let _civSkipB=0;
-    for(const t of targets){
-      const u=t.userData||{};
+    for(const tg of targets){
+      const u=tg.userData||{};
       if(u.type!=='civilian' || u.hit) continue;
-      const cp=new THREE.Vector3(); t.getWorldPosition(cp);
+      const cp=new THREE.Vector3(); tg.getWorldPosition(cp);
       if(Math.hypot(cp.x-center.x, cp.z-center.z)<=RADIUS){
         if(ignoreCivilians){ _civSkipB++; continue; }
         u.hit=true;
@@ -5135,7 +5139,7 @@
     }
     // Toplam sivil sayisi (menzildeki)
     let _civTotal=0;
-    for(const t of targets){ const u=t.userData||{}; if(u.type!=='civilian') continue; const cp=new THREE.Vector3(); t.getWorldPosition(cp); if(Math.hypot(cp.x-center.x,cp.z-center.z)<=RADIUS) _civTotal++; }
+    for(const tg of targets){ const u=tg.userData||{}; if(u.type!=='civilian') continue; const cp=new THREE.Vector3(); tg.getWorldPosition(cp); if(Math.hypot(cp.x-center.x,cp.z-center.z)<=RADIUS) _civTotal++; }
     if(ignoreCivilians) _civSkipB=_civTotal;
     try { window._lastSplash='splash: '+_splashType+' | civSkip: '+_civSkipB; } catch(e){}
     if(killed){
@@ -5262,14 +5266,15 @@
     if(!threat && d.ringMat){ d.ringMat.color.setHex(0x22e6a8); d.ringMat.opacity=0.9; }
   }
   function updateEnemies(dt){
-    const t=clock.getElapsedTime();
+    // Dikkat: zaman degiskeni i18n ceviri fonksiyonu t() ile CAKISMAMALI (ad nowT).
+    const nowT=clock.getElapsedTime();
     const camFrozen=!!(bulletCam && bulletCam.active);
     const zDt=camFrozen?0:(dt*getScopeSlowMult());
     const civs=[];
     for(const tg of targets){ if(tg.userData.type==='civilian' && !tg.userData.hit) civs.push(tg); }
     // Escort tahliye araci beacon nabzi + sivil yuruyusu.
     if(currentModeType==='escort' && evacBeacon.visible){
-      const pulse=0.5+0.5*Math.sin(t*6);
+      const pulse=0.5+0.5*Math.sin(nowT*6);
       evacRing.scale.setScalar(0.95+0.14*pulse);
       evacPillarMat.opacity=0.14+0.14*pulse;
       if(escortCiv && !camFrozen && !chapterEnding && !escortEvacuated){
@@ -5334,6 +5339,7 @@
             console.log('SHIELD SAVED:', cv.userData.name, 'shieldsLeft='+shieldsLeft);
           } else {
             const _nz=nearestZ[i];
+            civs[i].userData.hit=true;
             lastCivDeathReason = (_nz && _nz.userData && _nz.userData.splashAffected) ? 'zombie_after_splash' : 'zombie_grab';
             console.log('Sivil yakalandi:', civs[i].userData.name, 'mesafe='+minDist[i].toFixed(2));
             loseChapter(t('end.civCaptured'));
@@ -5341,7 +5347,7 @@
         }
       }
     }
-    for(let i=0;i<civs.length;i++) updateCivilianUnit(civs[i], minDist[i], t, camFrozen?0:dt);
+    for(let i=0;i<civs.length;i++) updateCivilianUnit(civs[i], minDist[i], nowT, camFrozen?0:dt);
     for(const tg of targets){
       const d=tg.userData;
       if(d.type!=='enemy') continue;
@@ -5358,7 +5364,7 @@
       if(d.civGrabLock>0) d.civGrabLock=Math.max(0,d.civGrabLock-dt);
       if(d.isRunner){
         const rph=(d.phase||0);
-        const rp=0.5+0.5*Math.sin(t*14+rph);
+        const rp=0.5+0.5*Math.sin(nowT*14+rph);
         if(d.runnerRingMat) d.runnerRingMat.opacity=0.42+0.4*rp;
         if(d.runnerRing && d.runnerRingScale) d.runnerRing.scale.setScalar(d.runnerRingScale*(1.14+0.14*rp));
         if(d.ringMat) d.ringMat.opacity=0.75+0.25*(1-rp);
@@ -5813,7 +5819,12 @@
         const d=window._crosshairDiff||{dx:0,dy:0};
         const ls=lastShotDebug||{};
 
-        debugStripEl.textContent='BUILD: fix-civ-freeze-v12\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\nerr='+(window._runtimeErr||'none');
+        let _zIdx='-';
+        try{ _zIdx=(endEl && typeof getComputedStyle==='function') ? (getComputedStyle(endEl).zIndex||'-') : ((endEl&&endEl.style&&endEl.style.zIndex)||'-'); }catch(_e){}
+        let _civAlive=0;
+        for(const _tg of targets){ if(_tg.userData && _tg.userData.type==='civilian' && !_tg.userData.hit) _civAlive++; }
+        const _st='mode='+(window._mode||'-')+' ce='+(chapterEnding?'1':'0')+' endHidden='+((endEl&&endEl.classList.contains('hidden'))?'1':'0')+' zIdx='+_zIdx+' civAlive='+_civAlive+' err='+(window._runtimeErr||'none');
+        debugStripEl.textContent='BUILD: fix-civ-freeze-v13\nresult='+(ls.result||'-')+' model='+(ls.model||'-')+' helmet='+(ls.helmet||'-')+' runner='+(ls.runner||'-')+'\nray-headDist='+(ls.rayHeadDist!=null?ls.rayHeadDist.toFixed(3):'-')+' headR='+(ls.headR!=null?ls.headR.toFixed(3):'-')+'\nheadY='+(ls.headY!=null?ls.headY.toFixed(3):'-')+' hitY='+(ls.hitY!=null?ls.hitY.toFixed(3):'-')+'\ncrosshair-canvas dx='+(d.dx.toFixed(1))+' dy='+(d.dy.toFixed(1))+'\nwind='+(ls.wind!=null?ls.wind.toFixed(2):'-')+'\n'+((window._lastSplash)||'splash: none | civSkip: 0')+'\ncivDeath='+(lastCivDeathReason||'none')+'\n'+_st;
       }
       // Tuplu zombi lambasi yanip sonsun.
       const blink=Math.sin(gameTime*8)>0;
@@ -5884,7 +5895,7 @@
   function loop(){
     // Planlama her zaman en basta; govdedeki tek bir hata ana donguyu oldurmez.
     requestAnimationFrame(loop);
-    try{ loopFrame(); }catch(e){ setRuntimeErr(e, 'loop'); }
+    try{ loopFrame(); }catch(e){ try{ console.error('LOOP ERROR:', e); }catch(_e){} setRuntimeErr(e, 'loop'); }
   }
   lastTime=performance.now()/1000;
   loop();
